@@ -2,7 +2,9 @@
   "name": "@meridian/core",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "type": "module",
   "description": "Meridian Demo Bank backend: gateway, identity, onboarding, core banking, context token.",
   "scripts": {
@@ -24,7 +26,6 @@
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
-    "@nestjs/throttler": "^6.8.0",
     "@node-rs/argon2": "^2.2.2",
     "cookie-parser": "^1.4.7",
     "jose": "^6.3.1",
