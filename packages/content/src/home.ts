@@ -10,6 +10,9 @@ export type HeroSlide = {
   cta: { label: string; href: string };
   secondaryCta?: { label: string; href: string };
   art: "home" | "card" | "deposit" | "travel";
+  /** Photo URL set in the CMS; without one the site picks a built-in photo by `art`. */
+  image?: string | null;
+  imageAlt?: string | null;
 };
 
 export const heroSlides: HeroSlide[] = [
@@ -71,6 +74,8 @@ export type ProductCard = {
   features: string[];
   href: string;
   cta: string;
+  category?: string;
+  image?: string | null;
 };
 
 export const productTabs: { label: string; products: ProductCard[] }[] = [
@@ -112,7 +117,7 @@ export const productTabs: { label: string; products: ProductCard[] }[] = [
   },
 ];
 
-export type Offer = { title: string; partner: string; category: string; text: string; tone: string; href: string };
+export type Offer = { title: string; partner: string; category: string; text: string; tone: string; href: string; image?: string | null };
 
 /** Home page offer strip: the six newest offers from the offer catalogue. */
 export const offers: Offer[] = offerCatalogue.slice(0, 6).map((o) => ({

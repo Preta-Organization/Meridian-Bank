@@ -47,6 +47,8 @@ export function SectionRenderer({
             text: x.text ?? "",
             theme: x.theme ?? "navy",
             art: x.art ?? "home",
+            image: x.image ?? null,
+            imageAlt: x.imageAlt ?? null,
             cta: x.cta,
             ...(hasLink(x.secondaryCta) ? { secondaryCta: x.secondaryCta } : {}),
           }));
@@ -96,7 +98,7 @@ export function SectionRenderer({
         if (s.items?.length) out.push(<TrustBand key={k} heading={s.heading} stats={s.items} />);
         break;
       case "ctaBanner":
-        if (s.title) out.push(<CtaBanner key={k} title={s.title} text={s.text} cta={hasLink(s.cta) ? s.cta : undefined} />);
+        if (s.title) out.push(<CtaBanner key={k} title={s.title} text={s.text} image={s.image} cta={hasLink(s.cta) ? s.cta : undefined} />);
         break;
       case "blogTeaser":
         out.push(<Blog key={k} heading={s.heading} count={s.count} />);

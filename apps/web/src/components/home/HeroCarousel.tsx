@@ -1,18 +1,19 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, CreditCard, House, PiggyBank, Plane } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { HeroSlide } from "@meridian/content";
+import { HERO_PHOTO, photo } from "@/lib/images";
 
-const THEMES: Record<HeroSlide["theme"], string> = {
-  navy: "from-navy-900 via-navy-800 to-navy-700",
-  teal: "from-teal-700 via-teal-600 to-navy-800",
-  plum: "from-[#3b1a5a] via-[#5a2a7a] to-navy-900",
-  sunrise: "from-[#b4471f] via-[#d9772b] to-[#f2b233]",
+/** Solid colour on the text side, fading into the photo. */
+const THEMES: Record<HeroSlide["theme"], { bg: string; fade: string }> = {
+  navy: { bg: "bg-navy-900", fade: "from-navy-900 via-navy-900/85" },
+  teal: { bg: "bg-teal-700", fade: "from-teal-700 via-teal-700/85" },
+  plum: { bg: "bg-[#3b1a5a]", fade: "from-[#3b1a5a] via-[#3b1a5a]/85" },
+  sunrise: { bg: "bg-[#b4471f]", fade: "from-[#b4471f] via-[#b4471f]/85" },
 };
-
-const ART = { home: House, card: CreditCard, deposit: PiggyBank, travel: Plane };
 
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [i, setI] = useState(0);
@@ -29,25 +30,39 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="Featured"
-      className="relative overflow-hidden"
+      className="relative overflow-hidden bg-navy-900"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
       {slides.map((s, idx) => {
-        const Art = ART[s.art];
+        const theme = THEMES[s.theme] ?? THEMES.navy;
+        const pic = photo(s.image, s.imageAlt ?? undefined, HERO_PHOTO, s.art, HERO_PHOTO.home);
         return (
           <div
             key={s.title}
             aria-hidden={idx !== i}
-            className={`bg-gradient-to-r ${THEMES[s.theme]} text-white transition-opacity duration-700 ${
+            className={`${theme.bg} text-white transition-opacity duration-700 ${
               idx === i ? "relative opacity-100" : "absolute inset-0 opacity-0 pointer-events-none"
             }`}
           >
-            <div className="mx-auto max-w-7xl px-4 pt-12 pb-40 md:pt-16 md:pb-44 grid md:grid-cols-2 gap-8 items-center min-h-[420px]">
-              <div>
-                <p className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider">{s.eyebrow}</p>
-                <h1 className="mt-4 text-3xl md:text-5xl font-extrabold leading-tight tracking-tight">{s.title}</h1>
-                <p className="mt-4 max-w-xl text-base md:text-lg text-white/85">{s.text}</p>
+            {pic && (
+              <div className="absolute inset-y-0 right-0 w-full md:w-[60%]">
+                <Image
+                  src={pic.src}
+                  alt={pic.alt}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 60vw"
+                  className="object-cover object-center"
+                  {...(idx === 0 ? { preload: true, loading: "eager" as const, fetchPriority: "high" as const } : {})}
+                />
+                <div className={`absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r ${theme.fade} to-transparent md:to-transparent`} />
+              </div>
+            )}
+            <div className="relative mx-auto max-w-7xl px-4 pt-40 pb-36 md:pt-20 md:pb-44 min-h-[520px] md:min-h-[540px] flex items-end md:items-center">
+              <div className="max-w-xl">
+                <p className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white backdrop-blur">{s.eyebrow}</p>
+                <h1 className="mt-4 text-3xl md:text-5xl font-extrabold leading-tight tracking-tight text-white drop-shadow-sm">{s.title}</h1>
+                <p className="mt-4 text-base md:text-lg text-white/90">{s.text}</p>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <Link href={s.cta.href} className="rounded-md bg-white px-6 py-3 font-bold text-navy-900 hover:bg-navy-50 hover:text-navy-900">
                     {s.cta.label}
@@ -59,15 +74,6 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   )}
                 </div>
               </div>
-              <div className="hidden md:flex justify-center" aria-hidden="true">
-                <div className="relative size-72">
-                  <div className="absolute inset-0 rounded-full bg-white/10" />
-                  <div className="absolute inset-8 rounded-full bg-white/10" />
-                  <div className="absolute inset-0 grid place-items-center">
-                    <Art className="size-28 text-white" strokeWidth={1.4} />
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         );
@@ -75,7 +81,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
       <div className="absolute bottom-24 md:bottom-28 inset-x-0">
         <div className="mx-auto max-w-7xl px-4 flex items-center gap-3">
-          <button type="button" onClick={() => go(i - 1)} aria-label="Previous slide" className="size-9 grid place-items-center rounded-full bg-white/20 text-white hover:bg-white/30">
+          <button type="button" onClick={() => go(i - 1)} aria-label="Previous slide" className="size-9 grid place-items-center rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/30 hover:text-white">
             <ChevronLeft className="size-5" />
           </button>
           <div className="flex gap-2">
@@ -90,7 +96,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               />
             ))}
           </div>
-          <button type="button" onClick={() => go(i + 1)} aria-label="Next slide" className="size-9 grid place-items-center rounded-full bg-white/20 text-white hover:bg-white/30">
+          <button type="button" onClick={() => go(i + 1)} aria-label="Next slide" className="size-9 grid place-items-center rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/30 hover:text-white">
             <ChevronRight className="size-5" />
           </button>
         </div>

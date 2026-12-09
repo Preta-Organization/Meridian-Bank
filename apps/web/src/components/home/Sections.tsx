@@ -1,6 +1,8 @@
-import { ArrowRight, BadgePercent, Bell, Check, ShieldCheck, Smartphone, Star } from "lucide-react";
+import { ArrowRight, BadgePercent, Bell, Check, ShieldCheck, Star } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import type { Offer } from "@meridian/content";
+import { OFFER_TONE, type Offer } from "@meridian/content";
+import { APP_PHOTO, ARTICLE_PHOTO, FRAUD_PHOTO, OFFER_PHOTO, photo } from "@/lib/images";
 import { EmiCalculator } from "./EmiCalculator";
 
 export function NoticeTicker({ notices }: { notices: { text: string; level: string }[] }) {
@@ -103,18 +105,15 @@ export function OffersRow({ offers, heading = "Deals on your Meridian cards" }: 
             <p className="text-sm font-bold uppercase tracking-wider text-teal-600">Offers</p>
             <h2 className="mt-1 text-3xl font-extrabold text-navy-900">{heading}</h2>
           </div>
-          <Link href="/offers" className="hidden sm:inline-flex items-center gap-1.5 font-bold text-teal-700">
+          <Link href="/offers" className="hidden sm:inline-flex items-center gap-1.5 font-bold text-teal-700 hover:text-teal-600">
             View all offers <ArrowRight className="size-4" />
           </Link>
         </div>
         <ul className="mt-8 flex gap-5 overflow-x-auto no-scrollbar snap-x pb-2">
           {offers.map((o) => (
             <li key={o.href} className="snap-start shrink-0 w-[280px]">
-              <Link href={o.href} className="block h-full rounded-2xl overflow-hidden ring-1 ring-line bg-white text-ink shadow-card hover:-translate-y-0.5 transition">
-                <div className={`bg-gradient-to-br ${o.tone} p-5 text-white h-32 flex flex-col justify-between`}>
-                  <span className="self-start rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold uppercase">{o.category}</span>
-                  <p className="text-2xl font-extrabold leading-tight">{o.title}</p>
-                </div>
+              <Link href={o.href} className="group block h-full rounded-2xl overflow-hidden ring-1 ring-line bg-white text-ink shadow-card hover:-translate-y-0.5 hover:text-ink hover:shadow-pop transition">
+                <OfferPhoto offer={o} />
                 <div className="p-5">
                   <p className="font-bold text-navy-900 flex items-center gap-1.5">
                     <BadgePercent className="size-4 text-teal-600" /> {o.partner}
@@ -127,6 +126,23 @@ export function OffersRow({ offers, heading = "Deals on your Meridian cards" }: 
         </ul>
       </div>
     </section>
+  );
+}
+
+/** Offer card top: photo (CMS or built-in by category), with the category and headline on a fade. */
+export function OfferPhoto({ offer, tall = false, eager = false }: { offer: { title: string; category: string; image?: string | null; tone?: string }; tall?: boolean; eager?: boolean }) {
+  const pic = photo(offer.image, offer.title, OFFER_PHOTO, offer.category, undefined, offer.title);
+  return (
+    <div className={`relative overflow-hidden ${tall ? "h-48" : "h-40"} ${pic ? "bg-navy-900" : `bg-gradient-to-br ${offer.tone ?? OFFER_TONE.Shopping}`}`}>
+      {pic && (
+        <Image src={pic.src} alt="" fill sizes="(max-width: 640px) 90vw, 400px" loading={eager ? "eager" : "lazy"} className="object-cover transition duration-500 group-hover:scale-105" />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/35 to-transparent" />
+      <div className="relative flex h-full flex-col justify-between p-5 text-white">
+        <span className="self-start rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold uppercase text-navy-900">{offer.category}</span>
+        <p className="text-2xl font-extrabold leading-tight text-white">{offer.title}</p>
+      </div>
+    </div>
   );
 }
 
@@ -155,20 +171,18 @@ export function AppDownload({
             <span className="rounded-lg bg-white/10 px-4 py-2.5 text-sm font-semibold ring-1 ring-white/20">Google Play (demo)</span>
           </div>
         </div>
-        <div className="flex justify-center" aria-hidden="true">
-          <div className="relative w-56 h-[420px] rounded-[2.5rem] bg-navy-800 ring-8 ring-navy-700 p-4 shadow-pop">
-            <div className="rounded-2xl bg-white/10 p-4">
-              <p className="text-xs text-navy-100">Savings balance</p>
-              <p className="text-2xl font-extrabold">₹2,48,350</p>
-            </div>
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              {Array.from({ length: 9 }).map((_, i) => (
-                <div key={i} className="aspect-square rounded-xl bg-white/10 grid place-items-center">
-                  <Smartphone className="size-5 text-teal-500" />
-                </div>
-              ))}
-            </div>
-            <div className="absolute inset-x-6 bottom-6 h-10 rounded-xl bg-teal-500" />
+        <div className="relative mx-auto w-full max-w-md" aria-hidden="true">
+          <div className="relative aspect-square overflow-hidden rounded-3xl ring-1 ring-white/10 shadow-pop">
+            <Image src={APP_PHOTO.src} alt="" fill sizes="(max-width: 768px) 90vw, 448px" className="object-cover" />
+          </div>
+          <div className="absolute -left-4 bottom-10 md:-left-10 w-56 rounded-2xl bg-white p-4 text-ink shadow-pop">
+            <p className="text-xs text-muted">Savings balance</p>
+            <p className="text-2xl font-extrabold text-navy-900">₹2,48,350</p>
+            <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-teal-700"><Check className="size-3.5" /> Salary credited today</p>
+          </div>
+          <div className="absolute -right-3 top-8 md:-right-8 rounded-2xl bg-teal-600 px-4 py-3 text-white shadow-pop">
+            <p className="text-xs text-teal-100">UPI paid</p>
+            <p className="text-lg font-extrabold text-white">₹450</p>
           </div>
         </div>
       </div>
@@ -204,7 +218,7 @@ export function BlogTeaser({
   articles,
   heading = "Money matters",
 }: {
-  articles: { title: string; category: string; excerpt: string; href: string }[];
+  articles: { title: string; category: string; excerpt: string; href: string; image?: string | null }[];
   heading?: string;
 }) {
   return (
@@ -212,18 +226,28 @@ export function BlogTeaser({
       <div className="mx-auto max-w-7xl px-4">
         <div className="flex items-end justify-between">
           <h2 className="text-3xl font-extrabold text-navy-900">{heading}</h2>
-          <Link href="/blog" className="inline-flex items-center gap-1.5 font-bold text-teal-700">
+          <Link href="/blog" className="inline-flex items-center gap-1.5 font-bold text-teal-700 hover:text-teal-600">
             All articles <ArrowRight className="size-4" />
           </Link>
         </div>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {articles.map((a) => (
-            <Link key={a.href} href={a.href} className="group rounded-2xl bg-white p-6 text-ink shadow-card ring-1 ring-line hover:ring-teal-500">
-              <p className="text-xs font-bold uppercase tracking-wider text-teal-600 flex items-center gap-1.5">
-                <Star className="size-3.5" /> {a.category}
-              </p>
-              <h3 className="mt-2 text-lg font-bold text-navy-900 group-hover:text-teal-700">{a.title}</h3>
-              <p className="mt-2 text-sm text-muted">{a.excerpt}</p>
+            <Link key={a.href} href={a.href} className="group overflow-hidden rounded-2xl bg-white text-ink shadow-card ring-1 ring-line hover:ring-teal-500 hover:text-ink">
+              {(() => {
+                const pic = photo(a.image, a.title, ARTICLE_PHOTO, a.category);
+                return pic ? (
+                  <div className="relative aspect-[16/9] overflow-hidden bg-navy-50">
+                    <Image src={pic.src} alt="" fill sizes="(max-width: 768px) 100vw, 400px" className="object-cover transition duration-500 group-hover:scale-105" />
+                  </div>
+                ) : null;
+              })()}
+              <div className="p-6">
+                <p className="text-xs font-bold uppercase tracking-wider text-teal-600 flex items-center gap-1.5">
+                  <Star className="size-3.5" /> {a.category}
+                </p>
+                <h3 className="mt-2 text-lg font-bold text-navy-900 group-hover:text-teal-700">{a.title}</h3>
+                <p className="mt-2 text-sm text-muted">{a.excerpt}</p>
+              </div>
             </Link>
           ))}
         </div>
@@ -242,21 +266,29 @@ export function CtaBanner({
   title = FRAUD.title,
   text = FRAUD.text,
   cta = FRAUD.cta,
-}: { title?: string; text?: string; cta?: { label: string; href: string } }) {
+  image,
+}: { title?: string; text?: string; cta?: { label: string; href: string }; image?: string | null }) {
+  const pic = photo(image, "", {}, undefined, FRAUD_PHOTO)!;
   return (
     <section className="py-10">
       <div className="mx-auto max-w-7xl px-4">
-        <div className="rounded-2xl bg-gold-100 ring-1 ring-gold-500/40 p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-5">
-          <ShieldCheck className="size-12 text-navy-900 shrink-0" />
-          <div className="flex-1">
-            <h2 className="text-xl font-extrabold text-navy-900">{title}</h2>
-            {text && <p className="mt-1 text-ink">{text}</p>}
+        <div className="grid overflow-hidden rounded-2xl bg-gold-100 ring-1 ring-gold-500/40 md:grid-cols-[2fr_3fr]">
+          <div className="relative min-h-48">
+            <Image src={pic.src} alt="" fill sizes="(max-width: 768px) 100vw, 40vw" className="object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-transparent via-transparent to-gold-100/60" />
           </div>
-          {cta && (
-            <Link href={cta.href} className="shrink-0 rounded-md bg-navy-900 px-5 py-3 font-bold text-white hover:bg-navy-800">
-              {cta.label}
-            </Link>
-          )}
+          <div className="flex flex-col justify-center gap-4 p-6 md:p-10">
+            <p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-navy-900">
+              <ShieldCheck className="size-5 text-navy-900" /> Stay safe
+            </p>
+            <h2 className="text-2xl md:text-3xl font-extrabold text-navy-900">{title}</h2>
+            {text && <p className="text-ink">{text}</p>}
+            {cta && (
+              <Link href={cta.href} className="self-start rounded-md bg-navy-900 px-5 py-3 font-bold text-white hover:bg-navy-800 hover:text-white">
+                {cta.label}
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     </section>

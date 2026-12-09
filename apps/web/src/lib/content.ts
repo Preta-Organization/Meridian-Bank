@@ -54,7 +54,7 @@ export async function getPage(slug: string): Promise<{ title: string; descriptio
   });
 }
 
-export async function getArticles(): Promise<{ title: string; category: string; excerpt: string; href: string }[]> {
+export async function getArticles(): Promise<{ title: string; category: string; excerpt: string; href: string; image?: string | null }[]> {
   return sanityFetch({ query: ARTICLES_QUERY, tags: ["article"], fallback: [] });
 }
 
@@ -140,7 +140,7 @@ export async function getRateTables(): Promise<RateTable[]> {
 
 // ── Offers ─────────────────────────────────────────────────────────────────
 
-export type OfferCardView = { title: string; partner: string; category: string; text: string; slug: string; endAt?: string };
+export type OfferCardView = { title: string; partner: string; category: string; text: string; slug: string; endAt?: string; image?: string | null };
 
 export type OfferView = OfferCardView & {
   description: string;
