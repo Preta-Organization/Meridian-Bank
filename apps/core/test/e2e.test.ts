@@ -13,7 +13,7 @@ import { Config } from "../src/config.js";
 
 const dbUrl = process.env.TEST_DATABASE_URL;
 if (!dbUrl || dbUrl.includes("supabase")) throw new Error("Set TEST_DATABASE_URL to a throwaway local database.");
-
+ 
 // A stand-in for Sanity's query API with a fixed offer catalogue.
 const day = 86_400_000;
 const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * day).toISOString();
