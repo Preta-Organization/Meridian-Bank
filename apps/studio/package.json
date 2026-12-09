@@ -11,6 +11,9 @@
     "typecheck": "tsc --noEmit",
     "seed": "sanity exec scripts/seed.ts --with-user-token"
   },
+  "engines": {
+    "node": "24.x"
+  },
   "dependencies": {
     "@meridian/content": "*",
     "@sanity/vision": "^7.0.0",
