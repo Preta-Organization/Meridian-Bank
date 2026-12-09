@@ -18,7 +18,7 @@ export default async function InterestRatesPage() {
           </p>
           <nav aria-label="Rate tables" className="mt-6 flex flex-wrap gap-2">
             {tables.map((t) => (
-              <a key={t.kind} href={`#${t.kind}`} className="rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold ring-1 ring-white/20 hover:bg-white/20">
+              <a key={t.kind} href={`#${t.kind}`} className="rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-white ring-1 ring-white/20 hover:bg-white/20 hover:text-white">
                 {t.title}
               </a>
             ))}

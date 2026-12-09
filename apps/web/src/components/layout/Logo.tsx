@@ -4,7 +4,7 @@ import Link from "next/link";
 export function Logo({ light = false }: { light?: boolean }) {
   const text = light ? "text-white" : "text-navy-900";
   return (
-    <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Meridian Demo Bank home">
+    <Link href="/" className={`flex items-center gap-2.5 shrink-0 ${light ? "text-navy-100" : "text-ink"}`} aria-label="Meridian Demo Bank home">
       <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
         <circle cx="18" cy="18" r="16" fill={light ? "#fff" : "#0a2240"} />
         <path d="M18 3c-5.5 4-8 9-8 15s2.5 11 8 15" fill="none" stroke="#00a69c" strokeWidth="3" strokeLinecap="round" />

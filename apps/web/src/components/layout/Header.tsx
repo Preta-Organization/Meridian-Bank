@@ -70,13 +70,13 @@ export function Header({ navigation = builtInNavigation }: { navigation?: Record
             ))}
           </nav>
           <div className="hidden md:flex items-center gap-5 text-navy-100">
-            <Link href="/branch-locator" className="flex items-center gap-1.5 hover:text-white">
+            <Link href="/branch-locator" className="flex items-center gap-1.5 text-navy-100 hover:text-white">
               <MapPin className="size-3.5" /> Branch / ATM
             </Link>
-            <Link href="/support/contact" className="flex items-center gap-1.5 hover:text-white">
+            <Link href="/support/contact" className="flex items-center gap-1.5 text-navy-100 hover:text-white">
               <Headphones className="size-3.5" /> Customer care
             </Link>
-            <button type="button" className="flex items-center gap-1.5 hover:text-white" aria-label="Change language">
+            <button type="button" className="flex items-center gap-1.5 text-navy-100 hover:text-white" aria-label="Change language">
               <Languages className="size-3.5" /> EN | हिंदी
             </button>
           </div>
@@ -132,7 +132,7 @@ export function Header({ navigation = builtInNavigation }: { navigation?: Record
             {loginOpen && (
               <div className="absolute right-0 top-12 w-60 rounded-lg bg-white shadow-pop ring-1 ring-line py-2">
                 {loginOptions.map((o) => (
-                  <Link key={o.href} href={o.href} className="flex items-center justify-between px-4 py-2.5 text-sm font-medium hover:bg-navy-50">
+                  <Link key={o.href} href={o.href} className="flex items-center justify-between px-4 py-2.5 text-sm font-medium text-ink hover:bg-navy-50">
                     {o.label} <ArrowRight className="size-4 text-teal-600" />
                   </Link>
                 ))}
@@ -194,7 +194,7 @@ export function Header({ navigation = builtInNavigation }: { navigation?: Record
               <div className="col-span-3 rounded-xl bg-gradient-to-br from-navy-800 to-navy-950 p-6 text-white">
                 <p className="text-lg font-bold leading-snug">{tabs[open].promo!.title}</p>
                 <p className="mt-2 text-sm text-navy-100">{tabs[open].promo!.text}</p>
-                <Link href={tabs[open].promo!.cta.href} className="mt-5 inline-flex items-center gap-2 rounded-md bg-teal-500 px-4 py-2.5 text-sm font-bold hover:bg-teal-600">
+                <Link href={tabs[open].promo!.cta.href} className="mt-5 inline-flex items-center gap-2 rounded-md bg-teal-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-600 hover:text-white">
                   {tabs[open].promo!.cta.label} <ArrowRight className="size-4" />
                 </Link>
               </div>
@@ -210,13 +210,13 @@ export function Header({ navigation = builtInNavigation }: { navigation?: Record
           <div className="absolute right-0 top-0 h-full w-[88%] max-w-sm bg-white overflow-y-auto">
             <div className="flex items-center justify-between px-4 h-16 border-b border-line">
               <Logo />
-              <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu" className="size-10 grid place-items-center">
+              <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu" className="size-10 grid place-items-center text-ink">
                 <X className="size-6" />
               </button>
             </div>
             {tabs.map((tab) => (
               <details key={tab.label} className="border-b border-line group">
-                <summary className="flex items-center justify-between px-4 py-4 font-semibold cursor-pointer list-none">
+                <summary className="flex items-center justify-between px-4 py-4 font-semibold text-ink cursor-pointer list-none">
                   {tab.label} <ChevronDown className="size-4 group-open:rotate-180 transition-transform" />
                 </summary>
                 <div className="px-4 pb-4 space-y-4">
@@ -224,7 +224,7 @@ export function Header({ navigation = builtInNavigation }: { navigation?: Record
                     <div key={g.title}>
                       <p className="text-xs font-bold uppercase tracking-wider text-muted mb-1">{g.title}</p>
                       {g.items.map((it) => (
-                        <Link key={it.href} href={it.href} className="block py-1.5 text-[15px]">
+                        <Link key={it.href} href={it.href} className="block py-1.5 text-[15px] text-ink">
                           {it.label}
                         </Link>
                       ))}

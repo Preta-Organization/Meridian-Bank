@@ -11,7 +11,7 @@ export function Breadcrumbs({ items }: { items: { label: string; href?: string }
           <li key={i} className="flex items-center gap-1">
             {i > 0 && <ChevronRight className="size-3.5 opacity-60" aria-hidden="true" />}
             {it.href ? (
-              <Link href={it.href} className="hover:text-white hover:underline">
+              <Link href={it.href} className="text-navy-100 hover:text-white hover:underline">
                 {it.label}
               </Link>
             ) : (
@@ -68,7 +68,7 @@ export function ProductCardGrid({ items, cta = "Know more" }: { items: ProductCa
         <article key={p.href} className="flex flex-col rounded-2xl bg-white p-6 shadow-card ring-1 ring-line transition hover:ring-teal-500">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">{p.tagline}</p>
           <h3 className="mt-1 text-lg font-bold text-navy-900">
-            <Link href={p.href} className="hover:underline">{p.name}</Link>
+            <Link href={p.href} className="text-navy-900 hover:text-navy-900 hover:underline">{p.name}</Link>
           </h3>
           <p className="mt-3 inline-block self-start rounded-md bg-gold-100 px-2.5 py-1 text-sm font-bold text-navy-900">{p.highlight}</p>
           <ul className="mt-4 flex-1 space-y-2 text-sm text-muted">

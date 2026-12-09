@@ -110,7 +110,7 @@ export function OffersRow({ offers, heading = "Deals on your Meridian cards" }: 
         <ul className="mt-8 flex gap-5 overflow-x-auto no-scrollbar snap-x pb-2">
           {offers.map((o) => (
             <li key={o.href} className="snap-start shrink-0 w-[280px]">
-              <Link href={o.href} className="block h-full rounded-2xl overflow-hidden ring-1 ring-line bg-white shadow-card hover:-translate-y-0.5 transition">
+              <Link href={o.href} className="block h-full rounded-2xl overflow-hidden ring-1 ring-line bg-white text-ink shadow-card hover:-translate-y-0.5 transition">
                 <div className={`bg-gradient-to-br ${o.tone} p-5 text-white h-32 flex flex-col justify-between`}>
                   <span className="self-start rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold uppercase">{o.category}</span>
                   <p className="text-2xl font-extrabold leading-tight">{o.title}</p>
@@ -218,7 +218,7 @@ export function BlogTeaser({
         </div>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {articles.map((a) => (
-            <Link key={a.href} href={a.href} className="group rounded-2xl bg-white p-6 shadow-card ring-1 ring-line hover:ring-teal-500">
+            <Link key={a.href} href={a.href} className="group rounded-2xl bg-white p-6 text-ink shadow-card ring-1 ring-line hover:ring-teal-500">
               <p className="text-xs font-bold uppercase tracking-wider text-teal-600 flex items-center gap-1.5">
                 <Star className="size-3.5" /> {a.category}
               </p>

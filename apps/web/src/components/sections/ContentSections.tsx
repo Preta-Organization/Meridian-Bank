@@ -69,7 +69,7 @@ export function InfoCards({ heading, items }: { heading?: string; items: { title
               )}
             </>
           );
-          const cls = "group flex flex-col rounded-2xl bg-white p-6 shadow-card ring-1 ring-line";
+          const cls = "group flex flex-col rounded-2xl bg-white p-6 text-ink shadow-card ring-1 ring-line";
           return it.href ? (
             <Link key={it.title} href={it.href} className={`${cls} transition hover:ring-teal-500`}>{body}</Link>
           ) : (

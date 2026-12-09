@@ -15,7 +15,7 @@ export function OfferCard({ offer }: { offer: OfferCardView }) {
       <div className={`bg-gradient-to-br ${tone} px-6 py-5 text-white`}>
         <p className="text-xs font-bold uppercase tracking-wider text-white/80">{offer.category}</p>
         <h3 className="mt-1 text-2xl font-extrabold">
-          <Link href={`/offers/${offer.slug}`} className="hover:underline">{offer.title}</Link>
+          <Link href={`/offers/${offer.slug}`} className="text-white hover:text-white hover:underline">{offer.title}</Link>
         </h3>
         <p className="mt-1 text-sm font-semibold text-white/90">{offer.partner}</p>
       </div>

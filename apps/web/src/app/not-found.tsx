@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { DemoBanner } from "@/components/layout/DemoBanner";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 
 export default function NotFound() {
   return (
     <>
-    <DemoBanner />
     <Header />
     <main className="flex-1">
     <section className="mx-auto max-w-3xl px-4 py-24 text-center">

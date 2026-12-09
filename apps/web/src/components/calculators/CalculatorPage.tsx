@@ -79,7 +79,7 @@ export function CalculatorIndex() {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {CALCULATORS.map(({ slug, title, text, icon: Icon }) => (
-        <Link key={slug} href={`/calculators/${slug}`} className="group rounded-2xl bg-white p-6 shadow-card ring-1 ring-line transition hover:ring-teal-500">
+        <Link key={slug} href={`/calculators/${slug}`} className="group rounded-2xl bg-white p-6 text-ink shadow-card ring-1 ring-line transition hover:ring-teal-500">
           <span className="grid size-12 place-items-center rounded-xl bg-teal-100 text-teal-700">
             <Icon className="size-6" aria-hidden="true" />
           </span>

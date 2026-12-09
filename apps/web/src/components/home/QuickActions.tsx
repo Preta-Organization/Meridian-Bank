@@ -24,7 +24,7 @@ export function QuickActions({ items }: { items: { label: string; href: string; 
               const Icon = ICONS[icon];
               return (
                 <li key={href}>
-                  <Link href={href} className="group flex flex-col items-center gap-2 rounded-xl px-2 py-3 text-center hover:bg-teal-50">
+                  <Link href={href} className="group flex flex-col items-center gap-2 rounded-xl px-2 py-3 text-center text-ink hover:bg-teal-50">
                     <span className="size-12 grid place-items-center rounded-full bg-teal-50 text-teal-700 group-hover:bg-teal-600 group-hover:text-white transition-colors">
                       <Icon className="size-6" />
                     </span>

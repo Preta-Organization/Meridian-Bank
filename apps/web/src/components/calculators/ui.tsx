@@ -79,7 +79,7 @@ export function CalculatorFrame({
           ))}
         </dl>
         {cta && (
-          <Link href={cta.href} className="mt-6 flex h-11 items-center justify-center rounded-md bg-teal-500 font-bold hover:bg-teal-600">
+          <Link href={cta.href} className="mt-6 flex h-11 items-center justify-center rounded-md bg-teal-500 font-bold text-white hover:bg-teal-600 hover:text-white">
             {cta.label}
           </Link>
         )}

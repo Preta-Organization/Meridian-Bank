@@ -67,7 +67,7 @@ async function CategoryContent({ params }: { params: PageProps<"/[segment]/[cate
           {groups.length > 1 && (
             <div className="mt-6 flex flex-wrap gap-2">
               {groups.map(([sub]) => (
-                <a key={sub} href={`#${sub || "more"}`} className="rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold ring-1 ring-white/20 hover:bg-white/20">
+                <a key={sub} href={`#${sub || "more"}`} className="rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold text-white ring-1 ring-white/20 hover:bg-white/20 hover:text-white">
                   {sub || "More"}
                 </a>
               ))}
@@ -91,7 +91,7 @@ async function CategoryContent({ params }: { params: PageProps<"/[segment]/[cate
               <div className="rounded-2xl bg-navy-900 p-6 text-white">
                 <h2 className="text-xl font-bold">All rates in one place</h2>
                 <p className="mt-2 text-sm text-navy-100">Deposit, savings and loan rates are kept in one table and shown on every product page.</p>
-                <Link href="/interest-rates" className="mt-5 inline-flex rounded-md bg-teal-500 px-5 py-2.5 text-sm font-bold hover:bg-teal-600">
+                <Link href="/interest-rates" className="mt-5 inline-flex rounded-md bg-teal-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-600 hover:text-white">
                   View interest rates
                 </Link>
               </div>

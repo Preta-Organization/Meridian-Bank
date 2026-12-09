@@ -49,7 +49,7 @@ export function Footer({
             <ul className="space-y-2 text-sm">
               {col.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="hover:text-white">
+                  <Link href={l.href} className="text-navy-100 hover:text-white">
                     {l.label}
                   </Link>
                 </li>

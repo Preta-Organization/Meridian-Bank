@@ -49,11 +49,11 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 <h1 className="mt-4 text-3xl md:text-5xl font-extrabold leading-tight tracking-tight">{s.title}</h1>
                 <p className="mt-4 max-w-xl text-base md:text-lg text-white/85">{s.text}</p>
                 <div className="mt-7 flex flex-wrap gap-3">
-                  <Link href={s.cta.href} className="rounded-md bg-white px-6 py-3 font-bold text-navy-900 hover:bg-navy-50">
+                  <Link href={s.cta.href} className="rounded-md bg-white px-6 py-3 font-bold text-navy-900 hover:bg-navy-50 hover:text-navy-900">
                     {s.cta.label}
                   </Link>
                   {s.secondaryCta && (
-                    <Link href={s.secondaryCta.href} className="rounded-md border-2 border-white/70 px-6 py-3 font-bold hover:bg-white/10">
+                    <Link href={s.secondaryCta.href} className="rounded-md border-2 border-white/70 px-6 py-3 font-bold text-white hover:bg-white/10 hover:text-white">
                       {s.secondaryCta.label}
                     </Link>
                   )}
