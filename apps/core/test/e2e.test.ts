@@ -36,6 +36,8 @@ const config = new Config({
   CONTEXT_PRIVATE_KEY: generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
   CONTEXT_KEY_ID: "test-key",
   COOKIE_SECURE: "false",
+  // Same as Vercel: one connection, so a query outside a running transaction hangs here too.
+  PG_POOL_MAX: "1",
   SANITY_API_HOST: sanityHost,
 });
 
