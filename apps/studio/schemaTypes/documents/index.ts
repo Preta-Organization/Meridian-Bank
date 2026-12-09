@@ -1,0 +1,362 @@
+import { defineArrayMember, defineField, defineType, type SlugIsUniqueValidator } from "sanity";
+import { PRODUCT_CATEGORIES, SEGMENTS } from "../objects";
+import { sectionTypeNames } from "../sections";
+
+const slugField = (source = "title") =>
+  defineField({ name: "slug", type: "slug", options: { source, maxLength: 96 }, validation: (r) => r.required() });
+
+const segmentField = defineField({
+  name: "segment",
+  type: "string",
+  options: { list: SEGMENTS, layout: "radio", direction: "horizontal" },
+  initialValue: "personal",
+  validation: (r) => r.required(),
+});
+
+/** A page built from sections (home pages, landing pages, category pages). */
+export const page = defineType({
+  name: "page",
+  title: "Page",
+  type: "document",
+  groups: [{ name: "content", default: true }, { name: "seo", title: "SEO" }],
+  fields: [
+    defineField({ name: "title", type: "string", group: "content", validation: (r) => r.required() }),
+    slugField(),
+    { ...segmentField, group: "content" },
+    defineField({
+      name: "sections",
+      type: "array",
+      group: "content",
+      of: sectionTypeNames.map((type) => defineArrayMember({ type })),
+    }),
+    defineField({ name: "seo", type: "seo", group: "seo" }),
+  ],
+  preview: { select: { title: "title", subtitle: "slug.current" } },
+});
+
+/** Every bank product: accounts, deposits, cards, loans, investments, insurance. */
+/** Product slugs repeat across segments (/personal/loans/home-loan, /nri/loans/home-loan), so uniqueness is per segment and category. */
+const productSlugIsUnique: SlugIsUniqueValidator = async (slug, { document, getClient }) => {
+  const id = (document?._id ?? "").replace(/^drafts\./, "");
+  const count = await getClient({ apiVersion: "2026-12-01" }).fetch<number>(
+    `count(*[_type == "product" && slug.current == $slug && segment == $segment && category == $category && !(_id in [$id, $draft])])`,
+    { slug, segment: document?.segment ?? null, category: document?.category ?? null, id, draft: `drafts.${id}` },
+  );
+  return count === 0;
+};
+
+export const product = defineType({
+  name: "product",
+  title: "Product",
+  type: "document",
+  groups: [
+    { name: "main", title: "Main", default: true },
+    { name: "details", title: "Details" },
+    { name: "card", title: "Card only" },
+    { name: "seo", title: "SEO" },
+  ],
+  fields: [
+    defineField({ name: "name", type: "string", group: "main", validation: (r) => r.required() }),
+    defineField({
+      name: "slug",
+      type: "slug",
+      group: "main",
+      options: { source: "name", maxLength: 96, isUnique: productSlugIsUnique },
+      validation: (r) => r.required(),
+    }),
+    defineField({
+      name: "category",
+      type: "string",
+      group: "main",
+      options: { list: PRODUCT_CATEGORIES },
+      validation: (r) => r.required(),
+    }),
+    { ...segmentField, group: "main" },
+    defineField({ name: "subCategory", title: "Sub-category", type: "string", group: "main", description: "e.g. Home loan, Savings account, Travel card" }),
+    defineField({ name: "tagline", type: "string", group: "main" }),
+    defineField({ name: "summary", type: "text", rows: 3, group: "main" }),
+    defineField({ name: "image", type: "image", options: { hotspot: true }, group: "main" }),
+    defineField({ name: "highlight", title: "Headline number", type: "string", group: "main", description: "e.g. 'Up to 7.25% p.a.' or '5X rewards'" }),
+    defineField({ name: "features", type: "array", of: [{ type: "string" }], group: "details" }),
+    defineField({ name: "fees", type: "array", of: [{ type: "keyValue" }], group: "details" }),
+    defineField({ name: "rates", title: "Other rates", type: "array", of: [{ type: "keyValue" }], group: "details", description: "Card interest, cash fee and similar. Deposit, savings and loan rates come from the rate table below." }),
+    defineField({
+      name: "rateTable",
+      type: "reference",
+      to: [{ type: "rateTable" }],
+      group: "details",
+      description: "The official rate table this product shows. Rates are kept only there, never typed into the product.",
+    }),
+    defineField({ name: "eligibility", type: "array", of: [{ type: "string" }], group: "details" }),
+    defineField({ name: "documents", title: "Documents required", type: "array", of: [{ type: "string" }], group: "details" }),
+    defineField({ name: "faqs", type: "array", of: [{ type: "reference", to: [{ type: "faq" }] }], group: "details" }),
+    defineField({ name: "primaryCta", title: "Main button", type: "link", group: "main" }),
+    defineField({ name: "annualFee", type: "string", group: "card", hidden: ({ document }) => document?.category !== "card" }),
+    defineField({ name: "cardNetwork", type: "string", group: "card", options: { list: ["Visa", "Mastercard", "RuPay", "Amex"] }, hidden: ({ document }) => document?.category !== "card" }),
+    defineField({ name: "rewards", type: "array", of: [{ type: "string" }], group: "card", hidden: ({ document }) => document?.category !== "card" }),
+    defineField({ name: "seo", type: "seo", group: "seo" }),
+  ],
+  preview: { select: { title: "name", subtitle: "category", media: "image" } },
+});
+
+export const rateTable = defineType({
+  name: "rateTable",
+  title: "Rate table",
+  type: "document",
+  fields: [
+    defineField({ name: "title", type: "string", validation: (r) => r.required() }),
+    defineField({ name: "kind", type: "string", options: { list: ["fd", "rd", "savings", "loan"] }, validation: (r) => r.required() }),
+    defineField({ name: "effectiveFrom", type: "date" }),
+    defineField({ name: "rowHeader", title: "First column heading", type: "string", initialValue: "Tenure" }),
+    defineField({ name: "generalHeader", title: "Rate column heading", type: "string", initialValue: "General" }),
+    defineField({ name: "seniorHeader", title: "Senior citizen column heading", type: "string", description: "Leave empty to hide the column" }),
+    defineField({ name: "note", type: "text", rows: 2 }),
+    defineField({
+      name: "rows",
+      type: "array",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "rateRow",
+          fields: [
+            defineField({ name: "tenure", type: "string" }),
+            defineField({ name: "general", title: "General rate (%)", type: "number" }),
+            defineField({ name: "senior", title: "Senior citizen rate (%)", type: "number" }),
+          ],
+          preview: { select: { title: "tenure", subtitle: "general" } },
+        }),
+      ],
+    }),
+  ],
+});
+
+export const offer = defineType({
+  name: "offer",
+  title: "Offer",
+  type: "document",
+  fields: [
+    defineField({ name: "title", type: "string", validation: (r) => r.required() }),
+    slugField(),
+    defineField({ name: "category", type: "string", options: { list: ["Shopping", "Travel", "Dining", "Entertainment", "Loans", "Festive", "Fuel"] } }),
+    defineField({ name: "partner", type: "string" }),
+    defineField({ name: "description", type: "text", rows: 3 }),
+    defineField({ name: "image", type: "image", options: { hotspot: true } }),
+    defineField({ name: "cta", title: "Button on the offer page", type: "link" }),
+    defineField({ name: "startAt", type: "datetime" }),
+    defineField({ name: "endAt", type: "datetime" }),
+    defineField({ name: "code", title: "Promo code", type: "string" }),
+    defineField({
+      name: "eligibleCards",
+      title: "Works on these cards",
+      type: "array",
+      of: [{ type: "reference", to: [{ type: "product" }], options: { filter: 'category == "card"' } }],
+      description: "Leave empty when any Meridian card or account works.",
+    }),
+    defineField({ name: "terms", type: "text", rows: 4, description: "One condition per line" }),
+  ],
+  preview: { select: { title: "title", subtitle: "partner", media: "image" } },
+});
+
+export const faq = defineType({
+  name: "faq",
+  title: "FAQ",
+  type: "document",
+  fields: [
+    defineField({ name: "question", type: "string", validation: (r) => r.required() }),
+    defineField({ name: "answer", type: "text", rows: 4, validation: (r) => r.required() }),
+    defineField({ name: "category", type: "string", options: { list: ["Accounts", "Cards", "Loans", "Deposits", "Investments", "Insurance", "Net banking", "Security", "General"] } }),
+  ],
+  preview: { select: { title: "question", subtitle: "category" } },
+});
+
+export const branch = defineType({
+  name: "branch",
+  title: "Branch / ATM",
+  type: "document",
+  fields: [
+    defineField({ name: "name", type: "string", validation: (r) => r.required() }),
+    defineField({ name: "kind", type: "string", options: { list: ["branch", "atm"] }, initialValue: "branch" }),
+    defineField({ name: "city", type: "string" }),
+    defineField({ name: "state", type: "string" }),
+    defineField({ name: "address", type: "text", rows: 2 }),
+    defineField({ name: "ifsc", title: "IFSC (demo)", type: "string", description: "Always starts with DEMO" }),
+    defineField({ name: "location", type: "geopoint" }),
+    defineField({ name: "hours", type: "string" }),
+  ],
+  preview: { select: { title: "name", subtitle: "city" } },
+});
+
+export const article = defineType({
+  name: "article",
+  title: "Article",
+  type: "document",
+  fields: [
+    defineField({ name: "title", type: "string", validation: (r) => r.required() }),
+    slugField(),
+    defineField({ name: "category", type: "string", options: { list: ["Saving", "Borrowing", "Investing", "Security", "Taxes", "News"] } }),
+    defineField({ name: "excerpt", type: "text", rows: 2 }),
+    defineField({ name: "cover", type: "image", options: { hotspot: true } }),
+    defineField({ name: "author", type: "reference", to: [{ type: "person" }] }),
+    defineField({ name: "publishedAt", type: "datetime" }),
+    defineField({ name: "body", type: "blockContent" }),
+  ],
+  preview: { select: { title: "title", subtitle: "category", media: "cover" } },
+});
+
+export const notice = defineType({
+  name: "notice",
+  title: "Notice",
+  type: "document",
+  fields: [
+    defineField({ name: "text", type: "string", validation: (r) => r.required() }),
+    defineField({ name: "level", type: "string", options: { list: ["info", "warning", "regulatory"] }, initialValue: "info" }),
+    defineField({ name: "link", type: "link" }),
+    defineField({ name: "startAt", type: "datetime" }),
+    defineField({ name: "endAt", type: "datetime" }),
+  ],
+  preview: { select: { title: "text", subtitle: "level" } },
+});
+
+export const popup = defineType({
+  name: "popup",
+  title: "Pop-up",
+  type: "document",
+  fields: [
+    defineField({ name: "title", type: "string", validation: (r) => r.required() }),
+    defineField({ name: "body", type: "text", rows: 3 }),
+    defineField({ name: "image", type: "image" }),
+    defineField({ name: "cta", type: "link" }),
+    defineField({ name: "trigger", type: "string", options: { list: ["load", "delay", "scroll", "exit"] }, initialValue: "delay" }),
+    defineField({ name: "delaySeconds", type: "number", initialValue: 8, hidden: ({ document }) => document?.trigger !== "delay" }),
+    defineField({ name: "pages", title: "Show on paths", type: "array", of: [{ type: "string" }], description: "e.g. / or /personal/cards/*" }),
+    defineField({ name: "startAt", type: "datetime" }),
+    defineField({ name: "endAt", type: "datetime" }),
+  ],
+});
+
+export const person = defineType({
+  name: "person",
+  title: "Person",
+  type: "document",
+  fields: [
+    defineField({ name: "name", type: "string", validation: (r) => r.required() }),
+    defineField({ name: "role", type: "string" }),
+    defineField({ name: "photo", type: "image", options: { hotspot: true } }),
+    defineField({ name: "bio", type: "text", rows: 3 }),
+  ],
+  preview: { select: { title: "name", subtitle: "role", media: "photo" } },
+});
+
+// ── Singletons (one document each) ─────────────────────────────────────────
+
+const menuItem = defineArrayMember({
+  type: "object",
+  name: "menuItem",
+  fields: [
+    defineField({ name: "label", type: "string", validation: (r) => r.required() }),
+    defineField({ name: "href", type: "string", validation: (r) => r.required() }),
+    defineField({ name: "badge", type: "string", description: "Optional, e.g. NEW" }),
+  ],
+});
+
+export const navigation = defineType({
+  name: "navigation",
+  title: "Navigation (mega menu)",
+  type: "document",
+  fields: [
+    defineField({
+      name: "segments",
+      type: "array",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "segmentMenu",
+          fields: [
+            { ...segmentField, name: "segment" },
+            defineField({
+              name: "tabs",
+              title: "Top menu items",
+              type: "array",
+              of: [
+                defineArrayMember({
+                  type: "object",
+                  name: "menuTab",
+                  fields: [
+                    defineField({ name: "label", type: "string", validation: (r) => r.required() }),
+                    defineField({
+                      name: "groups",
+                      type: "array",
+                      of: [
+                        defineArrayMember({
+                          type: "object",
+                          name: "menuGroup",
+                          fields: [
+                            defineField({ name: "title", type: "string" }),
+                            defineField({ name: "items", type: "array", of: [menuItem] }),
+                          ],
+                        }),
+                      ],
+                    }),
+                    defineField({ name: "promo", title: "Promo card", type: "object", fields: [
+                      defineField({ name: "title", type: "string" }),
+                      defineField({ name: "text", type: "string" }),
+                      defineField({ name: "cta", type: "link" }),
+                    ] }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+          preview: { select: { title: "segment" } },
+        }),
+      ],
+    }),
+  ],
+});
+
+export const footer = defineType({
+  name: "footer",
+  title: "Footer",
+  type: "document",
+  fields: [
+    defineField({
+      name: "columns",
+      type: "array",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "footerColumn",
+          fields: [
+            defineField({ name: "title", type: "string" }),
+            defineField({ name: "links", type: "array", of: [{ type: "link" }] }),
+          ],
+        }),
+      ],
+    }),
+    defineField({ name: "legalText", type: "text", rows: 3 }),
+  ],
+});
+
+export const siteSettings = defineType({
+  name: "siteSettings",
+  title: "Site settings",
+  type: "document",
+  fields: [
+    defineField({ name: "bankName", type: "string", initialValue: "Meridian Demo Bank" }),
+    defineField({
+      name: "demoBanner",
+      type: "string",
+      initialValue: "Demo website. This is not a real bank. Do not enter any real information.",
+      validation: (r) => r.required(),
+    }),
+    defineField({ name: "customerCare", type: "string" }),
+    defineField({ name: "fraudHelpline", type: "string" }),
+  ],
+});
+
+export const singletonTypes = ["siteSettings", "navigation", "footer"];
+
+export const documentTypes = [
+  page, product, rateTable, offer, faq, branch, article, notice, popup, person,
+  navigation, footer, siteSettings,
+];

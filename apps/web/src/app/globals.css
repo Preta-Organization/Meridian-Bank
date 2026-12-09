@@ -1,0 +1,59 @@
+@import "tailwindcss";
+/* Offer colours and other class names also live in the shared content package. */
+@source "../../../../packages/content/src";
+
+/* Meridian brand. Own palette: deep navy + teal, warm gold for highlights. */
+@theme {
+  --color-navy-950: #061528;
+  --color-navy-900: #0a2240;
+  --color-navy-800: #0f2f57;
+  --color-navy-700: #16406f;
+  --color-navy-100: #e6edf6;
+  --color-navy-50: #f3f6fb;
+  --color-teal-700: #00756f;
+  --color-teal-600: #008c84;
+  --color-teal-500: #00a69c;
+  --color-teal-100: #d9f3f1;
+  --color-teal-50: #effaf9;
+  --color-gold-500: #f2b233;
+  --color-gold-100: #fdf1d6;
+  --color-ink: #1c2533;
+  --color-muted: #5b6676;
+  --color-line: #dde3eb;
+  --color-page: #f5f7fa;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(10 34 64 / 0.06), 0 4px 16px rgb(10 34 64 / 0.06);
+  --shadow-pop: 0 12px 40px rgb(10 34 64 / 0.18);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #fff;
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal-500);
+  outline-offset: 2px;
+}
+
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-ticker {
+  animation: ticker 40s linear infinite;
+}
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker { animation: none; }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
