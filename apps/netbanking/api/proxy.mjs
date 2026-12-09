@@ -55,4 +55,6 @@ export async function forward(req, env = process.env) {
   return new Response(upstream.body, { status: upstream.status, headers: out });
 }
 
-export { forward as GET, forward as POST, forward as PUT, forward as DELETE };
+// Vercel calls handlers as (request, context): never let context stand in for env.
+const handler = (req) => forward(req, process.env);
+export { handler as GET, handler as POST, handler as PUT, handler as DELETE };
