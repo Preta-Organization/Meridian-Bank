@@ -242,6 +242,19 @@ describe("account opening → login → banking", () => {
     assert.ok(Number(shown.rows[0].n) >= 3, "what was shown is recorded");
   });
 
+  test("consent change is saved, audited and reflected in the context token at once", async () => {
+    const off = await manav.call("PUT", "/api/me/consents", { personalisation: false });
+    assert.equal(off.status, 200, JSON.stringify(off.body));
+    assert.equal(off.body.find((c: { purpose: string }) => c.purpose === "personalisation").granted, false);
+    const ctxOff = await manav.call("GET", "/api/context");
+    assert.deepEqual(ctxOff.body.attributes, { consent_personalisation: false });
+    await manav.call("PUT", "/api/me/consents", { personalisation: true });
+    assert.equal((await manav.call("GET", "/api/context")).body.attributes.consent_personalisation, true);
+    assert.equal((await manav.call("PUT", "/api/me/consents", {})).status, 400, "an empty change is refused");
+    const audit = await sql.query(`select count(*) n from channel.audit_log where actor = $1 and action = 'consent.change'`, [m.customerId]);
+    assert.equal(Number(audit.rows[0].n), 2);
+  });
+
   test("nightly batch fills insights, and the context token picks them up", async () => {
     const run = await sql.query(`select crm.compute_insights() as n`);
     assert.ok(Number(run.rows[0].n) >= 2);

@@ -1,9 +1,13 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query, Req, Res, UseGuards } from "@nestjs/common";
+import type { Response } from "express";
 import { z } from "zod";
 import { ZodPipe } from "../common/zod.pipe.js";
 import { AuthGuard } from "../gateway/auth.guard.js";
 import { CurrentSession } from "../gateway/decorators.js";
 import type { BankRequest, SessionInfo } from "../gateway/request.js";
+import { Config } from "../config.js";
+import { ContextService } from "../context/context.service.js";
+import { COOKIE, CONTEXT_TTL_SECONDS } from "../identity/cookies.js";
 import { OtpService } from "../identity/otp.service.js";
 import { BankingService } from "./banking.service.js";
 
@@ -16,6 +20,12 @@ const BeneficiaryBody = z.object({
   challengeId: z.uuid(),
   otp: z.string().regex(/^[0-9]{6}$/),
 });
+const ConsentBody = z.object({
+  personalisation: z.boolean().optional(),
+  marketing: z.boolean().optional(),
+  analytics: z.boolean().optional(),
+  partner_sharing: z.boolean().optional(),
+}).refine((b) => Object.values(b).some((v) => v !== undefined), "Change at least one choice");
 const TransferBody = z.object({
   fromAccount: accountNo,
   beneficiaryId: z.uuid(),
@@ -28,11 +38,35 @@ const TransferBody = z.object({
 @Controller()
 @UseGuards(AuthGuard)
 export class BankingController {
-  constructor(private readonly banking: BankingService, private readonly otp: OtpService) {}
+  constructor(
+    private readonly banking: BankingService,
+    private readonly otp: OtpService,
+    private readonly context: ContextService,
+    private readonly config: Config,
+  ) {}
 
   @Get("me")
   me(@CurrentSession() s: SessionInfo) {
     return this.banking.profile(s.customerId);
+  }
+
+  @Get("me/consents")
+  consents(@CurrentSession() s: SessionInfo) {
+    return this.banking.consents(s.customerId);
+  }
+
+  /** Changes consent and re-issues the context token at once, so personalisation follows the choice. */
+  @Put("me/consents")
+  async updateConsents(
+    @Req() req: BankRequest,
+    @CurrentSession() s: SessionInfo,
+    @Body(new ZodPipe(ConsentBody)) body: z.infer<typeof ConsentBody>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const consents = await this.banking.updateConsents(req, s.customerId, body);
+    const { token } = await this.context.token(s.customerId);
+    res.cookie(COOKIE.context, token, { secure: this.config.cookieSecure, sameSite: "lax", path: "/", maxAge: CONTEXT_TTL_SECONDS * 1000 });
+    return consents;
   }
 
   @Get("accounts")

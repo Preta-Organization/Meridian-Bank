@@ -13,7 +13,8 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "dev:core": "npm run dev --workspace @meridian/core"
+    "dev:core": "npm run dev --workspace @meridian/core",
+    "dev:netbanking": "npm run dev --workspace @meridian/netbanking"
   },
   "devDependencies": {
     "turbo": "^2.11.14"
