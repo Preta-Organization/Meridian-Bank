@@ -16,7 +16,7 @@ export class Db implements OnModuleDestroy {
 
   constructor(config: Config) {
     // Small pool: Supabase free plan has few connections, and serverless instances are many.
-    this.pool = new pg.Pool({ connectionString: config.databaseUrl, max: 5, idleTimeoutMillis: 10_000 });
+    this.pool = new pg.Pool({ connectionString: config.databaseUrl, max: config.poolMax, idleTimeoutMillis: 10_000 });
   }
 
   async many<T>(sql: string, params: unknown[] = [], client?: Tx): Promise<T[]> {

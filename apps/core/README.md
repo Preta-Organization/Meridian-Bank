@@ -46,3 +46,15 @@ offers, refresh-token theft, lockout, logout) with a stand-in for Sanity, agains
 ```sh
 TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:54329/postgres npm test -w @meridian/core
 ```
+
+## Deploy on Vercel (free plan)
+
+`api/index.js` is the serverless entry: Vercel runs `npm run build`, then sends every request to the
+Nest app, built once per warm instance. `vercel.json` sets the region to Singapore (`sin1`), next to
+the database. Checked locally by calling the handler the way Vercel does; not yet deployed.
+
+1. New Vercel project from the repo, **Root Directory `apps/core`**, framework "Other".
+2. Environment variables: everything in `.env.local`, plus `PG_POOL_MAX=1` and `COOKIE_SECURE=true`.
+   For `DATABASE_URL` use Supabase's **transaction pooler** (port 6543): many short-lived instances.
+3. Turn on Deployment Protection, then in the website project set `CORE_URL` to the core URL and
+   `CORE_GATEWAY_SECRET` to the same `GATEWAY_SECRET`.

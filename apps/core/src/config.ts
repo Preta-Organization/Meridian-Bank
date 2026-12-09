@@ -12,6 +12,9 @@ const schema = z.object({
   CONTEXT_KEY_ID: z.string().min(1).default("meridian-ctx-1"),
   COOKIE_SECURE: z.enum(["true", "false"]).default("true"),
   PORT: z.coerce.number().int().default(4000),
+  // Connections per instance. Serverless runs many instances: keep this at 1–2 there, with
+  // Supabase's transaction pooler (port 6543). A long-running server can use 5.
+  PG_POOL_MAX: z.coerce.number().int().min(1).max(20).default(5),
   // Offer content comes from the CMS (public, read-only). Same project as the website.
   SANITY_PROJECT_ID: z.string().default("wbg4p1cq"),
   SANITY_DATASET: z.string().default("production"),
@@ -27,6 +30,7 @@ export class Config {
   readonly contextKeyId: string;
   readonly cookieSecure: boolean;
   readonly port: number;
+  readonly poolMax: number;
   /** GROQ query endpoint for the offer catalogue. */
   readonly sanityQueryUrl: string;
 
@@ -46,6 +50,7 @@ export class Config {
     this.contextKeyId = e.CONTEXT_KEY_ID;
     this.cookieSecure = e.COOKIE_SECURE === "true";
     this.port = e.PORT;
+    this.poolMax = e.PG_POOL_MAX;
     const host = e.SANITY_API_HOST ?? `https://${e.SANITY_PROJECT_ID}.apicdn.sanity.io`;
     this.sanityQueryUrl = `${host}/v2026-12-01/data/query/${e.SANITY_DATASET}`;
   }
