@@ -44,9 +44,7 @@ export class Config {
     this.databaseUrl = e.DATABASE_URL;
     this.gatewaySecret = e.GATEWAY_SECRET;
     this.accessTokenSecret = new TextEncoder().encode(e.ACCESS_TOKEN_SECRET);
-    this.contextPrivateKeyPem = e.CONTEXT_PRIVATE_KEY.includes("BEGIN")
-      ? e.CONTEXT_PRIVATE_KEY
-      : Buffer.from(e.CONTEXT_PRIVATE_KEY, "base64").toString("utf8");
+    this.contextPrivateKeyPem = readPrivateKey(e.CONTEXT_PRIVATE_KEY);
     this.contextKeyId = e.CONTEXT_KEY_ID;
     this.cookieSecure = e.COOKIE_SECURE === "true";
     this.port = e.PORT;
@@ -54,4 +52,20 @@ export class Config {
     const host = e.SANITY_API_HOST ?? `https://${e.SANITY_PROJECT_ID}.apicdn.sanity.io`;
     this.sanityQueryUrl = `${host}/v2026-12-01/data/query/${e.SANITY_DATASET}`;
   }
+}
+
+/**
+ * Accepts the key as base64 (one line, as `npm run keys` writes it) or as PEM. Forgives what pasting into a
+ * hosting dashboard tends to add: surrounding quotes, spaces and line breaks. Says plainly when it is broken.
+ */
+export function readPrivateKey(raw: string): string {
+  const v = raw.trim().replace(/^["']|["']$/g, "").replace(/\\n/g, "\n");
+  const pem = v.includes("BEGIN") ? v : Buffer.from(v.replace(/\s+/g, ""), "base64").toString("utf8");
+  if (!/-----BEGIN PRIVATE KEY-----[\s\S]+-----END PRIVATE KEY-----/.test(pem)) {
+    throw new Error(
+      `CONTEXT_PRIVATE_KEY is incomplete or not a PKCS#8 key (got ${v.length} characters). ` +
+        "Copy the whole value from apps/core/.env.local: one line, about 2,200 characters, starting with LS0t.",
+    );
+  }
+  return pem;
 }
