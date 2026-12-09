@@ -1,0 +1,44 @@
+import { z } from "zod";
+
+/** Demo constants: shown on the site, the same for every customer. Never a real secret. */
+export const DEMO_PASSWORD = "Demo@1234";
+export const DEMO_OTP = "123456";
+
+const schema = z.object({
+  DATABASE_URL: z.string().min(1),
+  GATEWAY_SECRET: z.string().min(32, "GATEWAY_SECRET must be at least 32 characters"),
+  ACCESS_TOKEN_SECRET: z.string().min(32, "ACCESS_TOKEN_SECRET must be at least 32 characters"),
+  CONTEXT_PRIVATE_KEY: z.string().min(1, "run `npm run keys -w @meridian/core` to create one"),
+  CONTEXT_KEY_ID: z.string().min(1).default("meridian-ctx-1"),
+  COOKIE_SECURE: z.enum(["true", "false"]).default("true"),
+  PORT: z.coerce.number().int().default(4000),
+});
+
+export class Config {
+  readonly databaseUrl: string;
+  readonly gatewaySecret: string;
+  readonly accessTokenSecret: Uint8Array;
+  /** PKCS#8 PEM. Stored base64-encoded in the environment so it fits on one line. */
+  readonly contextPrivateKeyPem: string;
+  readonly contextKeyId: string;
+  readonly cookieSecure: boolean;
+  readonly port: number;
+
+  constructor(env: Record<string, string | undefined>) {
+    const parsed = schema.safeParse(env);
+    if (!parsed.success) {
+      const lines = parsed.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n");
+      throw new Error(`Invalid environment for @meridian/core:\n${lines}`);
+    }
+    const e = parsed.data;
+    this.databaseUrl = e.DATABASE_URL;
+    this.gatewaySecret = e.GATEWAY_SECRET;
+    this.accessTokenSecret = new TextEncoder().encode(e.ACCESS_TOKEN_SECRET);
+    this.contextPrivateKeyPem = e.CONTEXT_PRIVATE_KEY.includes("BEGIN")
+      ? e.CONTEXT_PRIVATE_KEY
+      : Buffer.from(e.CONTEXT_PRIVATE_KEY, "base64").toString("utf8");
+    this.contextKeyId = e.CONTEXT_KEY_ID;
+    this.cookieSecure = e.COOKIE_SECURE === "true";
+    this.port = e.PORT;
+  }
+}

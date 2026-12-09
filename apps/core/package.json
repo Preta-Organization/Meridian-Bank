@@ -1,0 +1,35 @@
+{
+  "name": "@meridian/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Meridian Demo Bank backend: gateway, identity, onboarding, core banking, context token.",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json && (tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --env-file-if-exists=.env.local --watch-path=dist dist/main.js)",
+    "start": "node --env-file-if-exists=.env.local dist/main.js",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "tsc -p tsconfig.json && node --test --test-concurrency=1 'dist-test/test/**/*.test.js'",
+    "keys": "node scripts/make-keys.mjs"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "typescript": "~5.9"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/throttler": "^6.8.0",
+    "@node-rs/argon2": "^2.2.2",
+    "cookie-parser": "^1.4.7",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  }
+}
