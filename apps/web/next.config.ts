@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 
-/** Where NetBanking (apps/netbanking) runs. Port 4200 in development. */
-const NETBANKING_URL = (process.env.NETBANKING_URL ?? "http://localhost:4200").replace(/\/$/, "");
+/**
+ * Where NetBanking (apps/netbanking) runs: NETBANKING_URL if set, else the deployed app on Vercel,
+ * else port 4200 in development. Read at build time: after changing it in Vercel, redeploy.
+ */
+const NETBANKING_URL = (
+  process.env.NETBANKING_URL || (process.env.VERCEL ? "https://meridian-netbanking.vercel.app" : "http://localhost:4200")
+).replace(/\/login\/?$/, "").replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
