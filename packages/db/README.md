@@ -6,16 +6,23 @@ insert no customer data.
 | Schema | Owner (apps/core module) | Tables |
 | --- | --- | --- |
 | `identity` | identity | customer_auth, sessions, otp_challenges |
-| `core` | core banking | customers, accounts, cards, loans, transactions, ledger_entries, beneficiaries, service_requests |
-| `channel` | gateway | audit_log, notifications, preferences |
+| `core` | core banking | customers (CIF), kyc, addresses, account_holders, nominees, accounts, cards, loans, transactions, ledger_entries, beneficiaries, vpas, mandates, billers, holdings, service_requests |
+| `channel` | gateway | audit_log, notifications, preferences, enrolments, devices, consents; view `personalisation_profile` |
+| `crm` | CRM / analytics | customer_insights, leads, campaign_responses, complaints |
 | `meta` | migrate script | schema_migrations |
+
+The customer record follows a real Indian bank's: CIF, KYC, addresses, nominees, payments set-up,
+third-party holdings, channel enrolment, consent (DPDP Act 2023) and CRM features. The view
+`channel.personalisation_profile` is the attribute contract: see
+[docs/ATTRIBUTE_CONTRACT.md](../../docs/ATTRIBUTE_CONTRACT.md).
 
 Rules built into the database:
 
 - Money is in paise (`bigint`). Every transaction's ledger entries must balance (debits = credits),
   checked when the database transaction commits.
 - Demo formats are enforced: customer IDs `MD` + 7 digits, accounts `DEMO-` + 10 digits, IFSC
-  `DEMO` + 7 digits, emails only `@example.com`, cards store the last 4 digits only.
+  `DEMO` + 7 digits, emails only `@example.com`, cards store the last 4 digits only, PAN only
+  masked (`XXXXX1234X`), Aadhaar only a vault reference and last 4, mobiles start with 0 (never real).
 - Passwords are stored only as Argon2 hashes, refresh tokens only as hashes, IPs only as hashes.
 - Row level security is on for every table, and the `anon` and `authenticated` roles have no access.
   These schemas are not exposed through Supabase's API: only the backend (service role) uses them.
