@@ -6,8 +6,8 @@ insert no customer data.
 | Schema | Owner (apps/core module) | Tables |
 | --- | --- | --- |
 | `identity` | identity | customer_auth, sessions, otp_challenges |
-| `core` | core banking | customers (CIF), kyc, addresses, account_holders, nominees, accounts, cards, loans, transactions, ledger_entries, beneficiaries, vpas, mandates, billers, holdings, service_requests |
-| `channel` | gateway | audit_log, notifications, preferences, enrolments, devices, consents; view `personalisation_profile` |
+| `core` | core banking | customers (CIF), kyc, addresses, account_holders, nominees, accounts, cards, loans, transactions, ledger_entries, beneficiaries, vpas, mandates, billers, holdings, service_requests, gl_accounts (the bank's own ledger accounts) |
+| `channel` | gateway | audit_log, notifications, preferences, enrolments, devices, consents, onboarding_applications; view `personalisation_profile` |
 | `crm` | CRM / analytics | customer_insights, leads, campaign_responses, complaints |
 | `meta` | migrate script | schema_migrations |
 

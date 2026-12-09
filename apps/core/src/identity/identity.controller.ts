@@ -8,6 +8,7 @@ import { CurrentSession } from "../gateway/decorators.js";
 import type { BankRequest, SessionInfo } from "../gateway/request.js";
 import { clearSessionCookies, COOKIE, setSessionCookies } from "./cookies.js";
 import { IdentityService } from "./identity.service.js";
+import { TokensService } from "./tokens.service.js";
 
 const customerId = z.string().trim().toUpperCase().regex(/^MD[0-9]{7}$/, "Customer ID is MD followed by 7 digits");
 const LoginBody = z.object({ customerId, password: z.string().min(1).max(100) });
@@ -15,7 +16,11 @@ const OtpBody = z.object({ customerId, challengeId: z.uuid(), otp: z.string().re
 
 @Controller("auth")
 export class IdentityController {
-  constructor(private readonly identity: IdentityService, private readonly config: Config) {}
+  constructor(
+    private readonly identity: IdentityService,
+    private readonly tokens: TokensService,
+    private readonly config: Config,
+  ) {}
 
   /** What the login page may show. */
   @Get("demo")
@@ -53,7 +58,7 @@ export class IdentityController {
   @HttpCode(200)
   async logout(@Req() req: BankRequest, @Res({ passthrough: true }) res: Response) {
     const at = req.cookies?.[COOKIE.access] as string | undefined;
-    const claims = at ? await this.identity["tokens"].verifyAccess(at) : null;
+    const claims = at ? await this.tokens.verifyAccess(at) : null;
     await this.identity.logout(req, claims?.sessionId, req.cookies?.[COOKIE.refresh]);
     clearSessionCookies(res, this.config.cookieSecure);
     return { ok: true };

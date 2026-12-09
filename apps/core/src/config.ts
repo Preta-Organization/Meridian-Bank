@@ -12,6 +12,10 @@ const schema = z.object({
   CONTEXT_KEY_ID: z.string().min(1).default("meridian-ctx-1"),
   COOKIE_SECURE: z.enum(["true", "false"]).default("true"),
   PORT: z.coerce.number().int().default(4000),
+  // Offer content comes from the CMS (public, read-only). Same project as the website.
+  SANITY_PROJECT_ID: z.string().default("wbg4p1cq"),
+  SANITY_DATASET: z.string().default("production"),
+  SANITY_API_HOST: z.url().optional(),
 });
 
 export class Config {
@@ -23,6 +27,8 @@ export class Config {
   readonly contextKeyId: string;
   readonly cookieSecure: boolean;
   readonly port: number;
+  /** GROQ query endpoint for the offer catalogue. */
+  readonly sanityQueryUrl: string;
 
   constructor(env: Record<string, string | undefined>) {
     const parsed = schema.safeParse(env);
@@ -40,5 +46,7 @@ export class Config {
     this.contextKeyId = e.CONTEXT_KEY_ID;
     this.cookieSecure = e.COOKIE_SECURE === "true";
     this.port = e.PORT;
+    const host = e.SANITY_API_HOST ?? `https://${e.SANITY_PROJECT_ID}.apicdn.sanity.io`;
+    this.sanityQueryUrl = `${host}/v2026-12-01/data/query/${e.SANITY_DATASET}`;
   }
 }

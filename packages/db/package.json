@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "migrate": "bash scripts/migrate.sh",
-    "migrate:status": "bash scripts/migrate.sh --status"
+    "migrate:status": "bash scripts/migrate.sh --status",
+    "insights": "bash scripts/insights.sh"
   }
 }

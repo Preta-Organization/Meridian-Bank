@@ -1,5 +1,5 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
-import { exportJWK, importPKCS8, type JWK, jwtVerify, type KeyObject, SignJWT } from "jose";
+import { exportJWK, importPKCS8, type JWK, jwtVerify, SignJWT } from "jose";
 import { createPublicKey } from "node:crypto";
 import { Config } from "../config.js";
 import type { SessionInfo } from "../gateway/request.js";
@@ -15,7 +15,7 @@ const ISSUER = "meridian-identity";
  */
 @Injectable()
 export class TokensService implements OnModuleInit {
-  private contextKey!: CryptoKey | KeyObject;
+  private contextKey!: Awaited<ReturnType<typeof importPKCS8>>;
   private publicJwk!: JWK;
 
   constructor(private readonly config: Config) {}

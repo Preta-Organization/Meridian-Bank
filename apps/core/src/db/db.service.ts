@@ -5,6 +5,8 @@ import { Config } from "../config.js";
 // bigint (paise) as number: safe up to ₹90 lakh crore. numeric (rates) as number.
 pg.types.setTypeParser(20, (v) => Number(v));
 pg.types.setTypeParser(1700, (v) => Number(v));
+// date as plain "YYYY-MM-DD": turning it into a JS Date shifts it by the server's time zone.
+pg.types.setTypeParser(1082, (v) => v);
 
 export type Tx = pg.PoolClient;
 

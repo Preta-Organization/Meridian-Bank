@@ -115,7 +115,7 @@ export function Header({ navigation = builtInNavigation }: { navigation?: Record
             <Search className="size-5" />
           </button>
           <Link
-            href="/apply/savings-account"
+            href="/open-account"
             className="hidden xl:inline-flex h-10 items-center whitespace-nowrap rounded-md border-2 border-teal-600 px-4 text-sm font-bold text-teal-700 hover:bg-teal-50"
           >
             Open account
@@ -234,7 +234,7 @@ export function Header({ navigation = builtInNavigation }: { navigation?: Record
               </details>
             ))}
             <div className="p-4">
-              <Link href="/apply/savings-account" className="flex h-11 items-center justify-center rounded-md bg-teal-600 font-bold text-white">
+              <Link href="/open-account" className="flex h-11 items-center justify-center rounded-md bg-teal-600 font-bold text-white">
                 Open account
               </Link>
             </div>
