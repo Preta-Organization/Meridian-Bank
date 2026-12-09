@@ -18,7 +18,9 @@ export async function POST(req: NextRequest) {
     if (!body?._type) return NextResponse.json({ message: "Missing _type" }, { status: 400 });
 
     const tags = [body._type, ...(body.slug ? [`${body._type}:${body.slug}`] : [])];
-    for (const tag of tags) revalidateTag(tag, "max");
+    // expire: 0, not "max": the first visit after Publish must already show the new content
+    // (with "max" it gets the old page once while the new one renders).
+    for (const tag of tags) revalidateTag(tag, { expire: 0 });
     return NextResponse.json({ revalidated: tags });
   } catch (err) {
     return NextResponse.json({ message: String(err) }, { status: 500 });
