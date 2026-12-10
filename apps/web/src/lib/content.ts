@@ -7,8 +7,9 @@ import { sanityConfigured } from "@/sanity/env";
 import { sanityFetch } from "@/sanity/lib/fetch";
 import {
   ARTICLES_QUERY, CATEGORY_QUERY, CHROME_QUERY, FAQS_QUERY, CHILD_SLUGS_QUERY, ARTICLE_QUERY, ARTICLE_SLUGS_QUERY, BRANCHES_QUERY, OFFER_QUERY, OFFER_SLUGS_QUERY, OFFERS_QUERY, PAGE_QUERY, PRODUCT_PATHS_QUERY, PRODUCT_QUERY, RATE_TABLES_QUERY,
-  SEGMENT_PRODUCTS_QUERY,
+  POPUPS_QUERY, SEGMENT_PRODUCTS_QUERY,
 } from "@/sanity/queries";
+import type { PopupView } from "@/components/layout/PopupHost";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- GROQ results are mapped field by field below */
 
@@ -232,4 +233,9 @@ export type BranchView = (typeof builtInBranches)[number];
 
 export async function getBranches(): Promise<BranchView[]> {
   return sanityFetch<BranchView[]>({ query: BRANCHES_QUERY, tags: ["branch"], fallback: sanityConfigured ? [] : builtInBranches });
+}
+
+/** Pop-ups marketing set up in Studio. Refreshed by the webhook (tag "popup"). */
+export async function getPopups(): Promise<PopupView[]> {
+  return sanityFetch({ query: POPUPS_QUERY, tags: ["popup"], fallback: [] });
 }

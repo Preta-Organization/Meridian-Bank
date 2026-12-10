@@ -90,3 +90,9 @@ export const ARTICLE_SLUGS_QUERY = defineQuery(`*[_type == "article" && defined(
 export const BRANCHES_QUERY = defineQuery(`*[_type == "branch"] | order(city asc, kind desc, name asc){
   "id": _id, name, kind, city, state, address, ifsc, hours, "lat": location.lat, "lng": location.lng
 }`);
+
+/** Pop-ups for the PopupHost. Not filtered by date here: the result is cached, the browser checks Start/End. */
+export const POPUPS_QUERY = `*[_type == "popup" && defined(title)] | order(_updatedAt desc) {
+  "id": _id, "version": _rev, title, body, "image": image.asset->url,
+  "cta": cta{label, href}, trigger, delaySeconds, pages, startAt, endAt
+}`;
