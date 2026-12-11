@@ -5,9 +5,9 @@ import { ZodPipe } from "../common/zod.pipe.js";
 import { AuthGuard } from "../gateway/auth.guard.js";
 import { CurrentSession } from "../gateway/decorators.js";
 import type { BankRequest, SessionInfo } from "../gateway/request.js";
-import { Config } from "../config.js";
+import { Config, cookieSettings } from "../config.js";
 import { ContextService } from "../context/context.service.js";
-import { COOKIE, CONTEXT_TTL_SECONDS } from "../identity/cookies.js";
+import { setContextCookie } from "../identity/cookies.js";
 import { OtpService } from "../identity/otp.service.js";
 import { BankingService } from "./banking.service.js";
 
@@ -65,7 +65,7 @@ export class BankingController {
   ) {
     const consents = await this.banking.updateConsents(req, s.customerId, body);
     const { token } = await this.context.token(s.customerId);
-    res.cookie(COOKIE.context, token, { secure: this.config.cookieSecure, sameSite: "lax", path: "/", maxAge: CONTEXT_TTL_SECONDS * 1000 });
+    setContextCookie(res, token, cookieSettings(this.config));
     return consents;
   }
 

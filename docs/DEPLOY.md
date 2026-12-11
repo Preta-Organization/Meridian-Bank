@@ -53,6 +53,7 @@ Environment variables:
 | `DATABASE_URL` | The **transaction pooler** string (port 6543), not the one in `.env.local` |
 | `PG_POOL_MAX` | `1` |
 | `COOKIE_SECURE` | `true` |
+| `COOKIE_DOMAIN` | `pretasystems.com`, so the website, NetBanking and the AEM site all see the login. Login must then happen on a `*.pretasystems.com` address: a browser on `*.vercel.app` refuses these cookies. |
 | `GATEWAY_SECRET` | from `apps/core/.env.local` |
 | `ACCESS_TOKEN_SECRET` | from `apps/core/.env.local` |
 | `CONTEXT_PRIVATE_KEY` | from `apps/core/.env.local` (one long base64 line, copy all of it) |
@@ -166,7 +167,7 @@ At sanity.io/manage → project → **API → CORS origins**, add:
 
 ## Free plan notes
 
-- `*.vercel.app` addresses are not subdomains of one shared domain, so the website and NetBanking cannot share
-  cookies. Each keeps its own login, which is also how real banks work. Testing "one domain, two subdomains"
-  needs a bought domain.
+- `*.vercel.app` addresses are not subdomains of one shared domain, so the login cookies cannot be shared
+  there. The sites now run on `meridian.pretasystems.com` and `meridian-netbanking.pretasystems.com`, and
+  core's `COOKIE_DOMAIN=pretasystems.com` shares the login across them.
 - Hobby is for personal, non-commercial use.

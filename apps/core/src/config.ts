@@ -11,6 +11,12 @@ const schema = z.object({
   CONTEXT_PRIVATE_KEY: z.string().min(1, "run `npm run keys -w @meridian/core` to create one"),
   CONTEXT_KEY_ID: z.string().min(1).default("meridian-ctx-1"),
   COOKIE_SECURE: z.enum(["true", "false"]).default("true"),
+  // Parent domain for the login cookies, e.g. pretasystems.com, so every *.pretasystems.com site sees the
+  // login. Empty: cookies stay on the host that set them. A *.vercel.app login cannot set it (the browser refuses).
+  COOKIE_DOMAIN: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim().replace(/^\./, "").toLowerCase() || undefined : v),
+    z.string().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, "COOKIE_DOMAIN is a bare domain such as pretasystems.com (no https://, no path)").optional(),
+  ),
   PORT: z.coerce.number().int().default(4000),
   // Connections per instance. Serverless runs many instances: keep this at 1–2 there, with
   // Supabase's transaction pooler (port 6543). A long-running server can use 5.
@@ -29,6 +35,8 @@ export class Config {
   readonly contextPrivateKeyPem: string;
   readonly contextKeyId: string;
   readonly cookieSecure: boolean;
+  /** COOKIE_DOMAIN, or undefined for host-only cookies. */
+  readonly cookieDomain: string | undefined;
   readonly port: number;
   readonly poolMax: number;
   /** GROQ query endpoint for the offer catalogue. */
@@ -47,12 +55,16 @@ export class Config {
     this.contextPrivateKeyPem = readPrivateKey(e.CONTEXT_PRIVATE_KEY);
     this.contextKeyId = e.CONTEXT_KEY_ID;
     this.cookieSecure = e.COOKIE_SECURE === "true";
+    this.cookieDomain = e.COOKIE_DOMAIN;
     this.port = e.PORT;
     this.poolMax = e.PG_POOL_MAX;
     const host = e.SANITY_API_HOST ?? `https://${e.SANITY_PROJECT_ID}.apicdn.sanity.io`;
     this.sanityQueryUrl = `${host}/v2026-12-01/data/query/${e.SANITY_DATASET}`;
   }
 }
+
+/** What the cookie helpers need (identity/cookies.ts). */
+export const cookieSettings = (c: Config) => ({ secure: c.cookieSecure, domain: c.cookieDomain });
 
 /**
  * Accepts the key as base64 (one line, as `npm run keys` writes it) or as PEM. Forgives what pasting into a
