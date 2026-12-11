@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
  * else port 4200 in development. Read at build time: after changing it in Vercel, redeploy.
  */
 const NETBANKING_URL = (
-  process.env.NETBANKING_URL || (process.env.VERCEL ? "https://meridian-netbanking.vercel.app" : "http://localhost:4200")
+  process.env.NETBANKING_URL || (process.env.VERCEL ? "https://meridian-netbanking.pretasystems.com" : "http://localhost:4200")
 ).replace(/\/login\/?$/, "").replace(/\/$/, "");
 
 const nextConfig: NextConfig = {

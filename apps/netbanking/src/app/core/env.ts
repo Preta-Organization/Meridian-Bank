@@ -1,5 +1,4 @@
 /**
- * Where the public website lives. In development it runs on port 3000. For production, set it
- * once the domain is decided (open question in the plan doc).
+ * Where the public website lives: port 3000 in development, meridian.pretasystems.com when deployed.
  */
-export const PUBLIC_SITE = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'http://localhost:3000' : '/';
+export const PUBLIC_SITE = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'http://localhost:3000' : 'https://meridian.pretasystems.com';
