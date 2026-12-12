@@ -13,6 +13,24 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} antialiased`}>
+      <head>
+        {/* Preta SmartCode Start (v5, the Sanity site meridian.pretasystems.com).
+            Config first, then the loader; no async / defer, so the decision is in the page before paint.
+            meridian_ctx = the signed context cookie core sets on login (attributes under "attrs"),
+            the same as the AEM site; data-measure = Preta analytics. */}
+        <link rel="preconnect" href="https://loader-v5.pretasystems.com" />
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- Preta must run before paint */}
+        <script src="https://loader-v5.pretasystems.com/config?d=meridian.pretasystems.com"></script>
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- Preta must run before paint */}
+        <script
+          src="https://loader-v5.pretasystems.com/l/pretaloader.js?d=meridian.pretasystems.com"
+          data-api="https://app.pretasystems.com/v5/api"
+          data-ctx-cookie="meridian_ctx"
+          data-ctx-claims="attrs"
+          data-measure="https://preta-ingest-worker-test.pushkarnagwekar.workers.dev"
+        ></script>
+        {/* Preta SmartCode End */}
+      </head>
       <body className="min-h-screen flex flex-col font-sans">{children}</body>
     </html>
   );
