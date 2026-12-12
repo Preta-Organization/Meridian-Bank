@@ -58,6 +58,7 @@ Environment variables:
 | `ACCESS_TOKEN_SECRET` | from `apps/core/.env.local` |
 | `CONTEXT_PRIVATE_KEY` | from `apps/core/.env.local` (one long base64 line, copy all of it) |
 | `CONTEXT_KEY_ID` | from `apps/core/.env.local` |
+| `CONTEXT_UID_SECRET` | Random, 32+ characters (for example `openssl rand -base64 32`). Key for the context token's `uid`. Set once and never change it: a new key makes every customer a new visitor. Left out, the token has no `uid`. |
 
 Leave out `PORT`. Vercel sets it.
 

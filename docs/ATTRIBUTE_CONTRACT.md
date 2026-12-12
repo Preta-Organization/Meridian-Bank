@@ -24,7 +24,7 @@ personalisation vendor (loader on the page)
 
 - The view only returns a row when the customer has granted the **personalisation** consent
   (`channel.consents`). No row: the token carries only `consent_personalisation: false`.
-- `customer_id` is in the view as the join key. It never goes into the token.
+- `customer_id` is in the view as the join key. It never goes into the token; only its keyed hash, `uid`, does.
 - The vendor never queries the bank. It only reads the signed token.
 
 ## Rules
@@ -98,6 +98,12 @@ personalisation vendor (loader on the page)
 | --- | --- | --- |
 | `consent_personalisation` | true (otherwise nothing else is sent) | Consent records |
 | `consent_marketing` | true / false | Consent records. False: show service content, no promotions |
+
+### Pseudonymous ID
+
+| Attribute | Values | Source in the bank |
+| --- | --- | --- |
+| `uid` | 32 hex characters | HMAC-SHA256 of the customer ID with the key `CONTEXT_UID_SECRET`, first 32 hex characters. Stable: the same customer gets the same `uid` on every device and login, so the vendor can keep one person in one rollout, holdout or experiment group. Consent only: never sent without personalisation consent, and not sent when the key is not set. It cannot be turned back into the customer ID without the key. |
 
 ## Never shared
 

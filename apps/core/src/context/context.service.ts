@@ -1,6 +1,17 @@
+import { createHmac } from "node:crypto";
 import { Injectable } from "@nestjs/common";
+import { Config } from "../config.js";
 import { Db } from "../db/db.service.js";
 import { TokensService } from "../identity/tokens.service.js";
+
+/**
+ * A stable pseudonymous ID for the context token: HMAC-SHA256 of the customer ID, 32 hex characters.
+ * The same customer always gets the same uid (on every device and login), and it cannot be turned back into
+ * the customer ID without the key.
+ */
+export function contextUid(secret: string, customerId: string): string {
+  return createHmac("sha256", secret).update(customerId).digest("hex").slice(0, 32);
+}
 
 /**
  * Builds the personalisation context from channel.personalisation_profile, the attribute contract
@@ -8,7 +19,7 @@ import { TokensService } from "../identity/tokens.service.js";
  */
 @Injectable()
 export class ContextService {
-  constructor(private readonly db: Db, private readonly tokens: TokensService) {}
+  constructor(private readonly db: Db, private readonly tokens: TokensService, private readonly config: Config) {}
 
   async attributes(customerId: string): Promise<Record<string, unknown>> {
     const row = await this.db.one<Record<string, unknown>>(
@@ -16,7 +27,9 @@ export class ContextService {
     );
     if (!row) return { consent_personalisation: false };
     const { customer_id: _drop, ...attrs } = row;
-    return { consent_personalisation: true, ...attrs };
+    // uid only with consent, and only when the key is set.
+    const secret = this.config.contextUidSecret;
+    return { consent_personalisation: true, ...(secret ? { uid: contextUid(secret, customerId) } : {}), ...attrs };
   }
 
   async token(customerId: string) {

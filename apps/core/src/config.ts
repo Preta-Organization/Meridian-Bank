@@ -10,6 +10,12 @@ const schema = z.object({
   ACCESS_TOKEN_SECRET: z.string().min(32, "ACCESS_TOKEN_SECRET must be at least 32 characters"),
   CONTEXT_PRIVATE_KEY: z.string().min(1, "run `npm run keys -w @meridian/core` to create one"),
   CONTEXT_KEY_ID: z.string().min(1).default("meridian-ctx-1"),
+  // Key for the context token's uid (a keyed hash of the customer ID, never the ID itself). Set it once per
+  // environment and never change it: a new key gives every customer a new uid. Empty: no uid is sent.
+  CONTEXT_UID_SECRET: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().min(32, "CONTEXT_UID_SECRET must be at least 32 characters").optional(),
+  ),
   COOKIE_SECURE: z.enum(["true", "false"]).default("true"),
   // Parent domain for the login cookies, e.g. pretasystems.com, so every *.pretasystems.com site sees the
   // login. Empty: cookies stay on the host that set them. A *.vercel.app login cannot set it (the browser refuses).
@@ -34,6 +40,8 @@ export class Config {
   /** PKCS#8 PEM. Stored base64-encoded in the environment so it fits on one line. */
   readonly contextPrivateKeyPem: string;
   readonly contextKeyId: string;
+  /** CONTEXT_UID_SECRET, or undefined: then the context token carries no uid. */
+  readonly contextUidSecret: string | undefined;
   readonly cookieSecure: boolean;
   /** COOKIE_DOMAIN, or undefined for host-only cookies. */
   readonly cookieDomain: string | undefined;
@@ -54,6 +62,7 @@ export class Config {
     this.accessTokenSecret = new TextEncoder().encode(e.ACCESS_TOKEN_SECRET);
     this.contextPrivateKeyPem = readPrivateKey(e.CONTEXT_PRIVATE_KEY);
     this.contextKeyId = e.CONTEXT_KEY_ID;
+    this.contextUidSecret = e.CONTEXT_UID_SECRET;
     this.cookieSecure = e.COOKIE_SECURE === "true";
     this.cookieDomain = e.COOKIE_DOMAIN;
     this.port = e.PORT;

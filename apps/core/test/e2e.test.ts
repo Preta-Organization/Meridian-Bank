@@ -35,6 +35,7 @@ const config = new Config({
   ACCESS_TOKEN_SECRET: randomBytes(48).toString("base64url"),
   CONTEXT_PRIVATE_KEY: generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
   CONTEXT_KEY_ID: "test-key",
+  CONTEXT_UID_SECRET: randomBytes(32).toString("base64url"),
   COOKIE_SECURE: "false",
   // Same as Vercel: one connection, so a query outside a running transaction hangs here too.
   PG_POOL_MAX: "1",
@@ -180,6 +181,8 @@ describe("account opening → login → banking", () => {
     assert.equal(attrs.has_salary_account, false);
     const text = JSON.stringify(payload);
     for (const secretish of [m.customerId, m.accountNo, "Manav", "example.com", "0987654321"]) assert.ok(!text.includes(secretish), `token leaks ${secretish}`);
+    assert.match(String(attrs.uid), /^[0-9a-f]{32}$/, "uid: 32 hex characters");
+    assert.equal((await manav.call("GET", "/api/context")).body.attributes.uid, attrs.uid, "the same uid every time");
 
     await logIn(riya, r.customerId);
     const none = await riya.call("GET", "/api/context");
