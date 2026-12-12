@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@meridian/content": "*",
+    "@preta/core": "file:../../vendor/preta/preta-core-0.0.10.tgz",
+    "@preta/react": "file:../../vendor/preta/preta-react-0.0.10.tgz",
     "@sanity/image-url": "^2.2.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.89.0",
