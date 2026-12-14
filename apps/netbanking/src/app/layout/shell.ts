@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { PUBLIC_SITE } from '../core/env';
 import { Session } from '../core/session';
 import { Logo } from '../shared/logo';
 
@@ -17,6 +18,7 @@ import { Logo } from '../shared/logo';
           }
         </nav>
         <div class="ml-auto flex items-center gap-3">
+          <a [href]="site" class="hidden text-sm font-medium text-navy-100 hover:text-white sm:block">Meridian website</a>
           <span class="hidden text-xs text-navy-100 sm:block">Customer ID <strong class="text-white">{{ session.customerId() }}</strong></span>
           <button type="button" (click)="session.end('logout')"
                   class="rounded-md border border-navy-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-navy-800 hover:text-white">Log out</button>
@@ -27,6 +29,7 @@ import { Logo } from '../shared/logo';
           <a [routerLink]="item.path" routerLinkActive="bg-navy-800 text-white"
              class="shrink-0 rounded-md px-3 py-2 text-sm text-navy-100 hover:text-white">{{ item.label }}</a>
         }
+        <a [href]="site" class="shrink-0 rounded-md px-3 py-2 text-sm text-navy-100 hover:text-white">Meridian website</a>
       </nav>
     </header>
 
@@ -59,6 +62,8 @@ import { Logo } from '../shared/logo';
 })
 export class Shell {
   protected readonly session = inject(Session);
+  /** Back to the public website; the login cookies are shared, so the website shows the visitor as logged in. */
+  protected readonly site = PUBLIC_SITE;
   protected readonly nav = [
     { path: '/dashboard', label: 'Overview' },
     { path: '/transfer', label: 'Send money' },
