@@ -234,6 +234,172 @@ export const popup = defineType({
   ],
 });
 
+/** The bank's departments, as each owns its own campaigns and targets. */
+export const DEPARTMENTS = [
+  { title: "Marketing", value: "marketing" },
+  { title: "Regional marketing", value: "regional_marketing" },
+  { title: "Cards", value: "cards" },
+  { title: "Savings and deposits", value: "savings" },
+  { title: "Home loans", value: "home_loans" },
+  { title: "Personal loans", value: "personal_loans" },
+  { title: "Vehicle finance", value: "vehicle_finance" },
+  { title: "Wealth", value: "wealth" },
+  { title: "Insurance", value: "insurance" },
+  { title: "NRI banking", value: "nri" },
+  { title: "Business banking", value: "business" },
+  { title: "Digital banking", value: "digital" },
+  { title: "Customer service", value: "customer_service" },
+  { title: "Risk", value: "risk" },
+  { title: "Compliance", value: "compliance" },
+];
+
+/** Where a campaign may appear. The site (and any personalisation layer) decides the final placement. */
+export const PLACEMENTS = [
+  { title: "Home page hero", value: "home_hero" },
+  { title: "Product page banner", value: "product_banner" },
+  { title: "Offers page", value: "offers_page" },
+  { title: "Mega menu promo card", value: "menu_promo" },
+  { title: "Notice bar", value: "notice_bar" },
+  { title: "Pop-up", value: "popup" },
+  { title: "NetBanking dashboard card", value: "netbanking_card" },
+  { title: "NetBanking login page", value: "netbanking_login" },
+  { title: "Email or SMS", value: "messaging" },
+];
+
+/** The customer groups a campaign is meant for (the same persona names the bank's core uses). */
+export const CAMPAIGN_PERSONAS = [
+  "student", "young_salaried", "family_home_buyer", "card_heavy", "hni", "senior_citizen",
+  "nri", "small_business", "new_to_bank", "dormant", "churn_risk", "loan_seeker",
+].map((p) => ({ title: p.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), value: p }));
+
+const CAMPAIGN_CITIES = [
+  "Mumbai", "Pune", "Delhi", "Bengaluru", "Chennai", "Hyderabad", "Kolkata", "Ahmedabad",
+  "Jaipur", "Lucknow", "Kochi", "Indore",
+];
+
+/**
+ * A campaign groups what one department runs for one goal over a period (for example "Diwali 2026": a
+ * home banner, two offers and a pop-up). It records the owner, kind, dates, intended placements and
+ * audience; the items themselves stay their own documents.
+ */
+export const campaign = defineType({
+  name: "campaign",
+  title: "Campaign",
+  type: "document",
+  groups: [
+    { name: "basics", title: "Basics", default: true },
+    { name: "audience", title: "Audience" },
+    { name: "content", title: "Content" },
+  ],
+  fields: [
+    defineField({ name: "title", type: "string", group: "basics", validation: (r) => r.required().max(80) }),
+    slugField(),
+    defineField({
+      name: "department",
+      type: "string",
+      group: "basics",
+      options: { list: DEPARTMENTS },
+      description: "The team that owns this campaign and its targets.",
+      validation: (r) => r.required(),
+    }),
+    defineField({ name: "owner", title: "Owner", type: "string", group: "basics", description: "Name of the person responsible (no email or phone)." }),
+    defineField({
+      name: "kind",
+      type: "string",
+      group: "basics",
+      options: {
+        list: [
+          { title: "Promotional (needs marketing consent)", value: "promotional" },
+          { title: "Service (helps with a task the customer is doing)", value: "service" },
+          { title: "Regulatory (must be shown)", value: "regulatory" },
+        ],
+        layout: "radio",
+      },
+      initialValue: "promotional",
+      validation: (r) => r.required(),
+    }),
+    defineField({
+      name: "objective",
+      type: "string",
+      group: "basics",
+      options: {
+        list: [
+          { title: "Acquire new customers", value: "acquisition" },
+          { title: "Cross-sell to existing customers", value: "cross_sell" },
+          { title: "Activate a product", value: "activation" },
+          { title: "Keep customers (retention)", value: "retention" },
+          { title: "Bring back inactive customers", value: "reactivation" },
+          { title: "Service or awareness", value: "awareness" },
+        ],
+      },
+    }),
+    defineField({ name: "startAt", type: "datetime", group: "basics", validation: (r) => r.required() }),
+    defineField({
+      name: "endAt",
+      type: "datetime",
+      group: "basics",
+      validation: (r) =>
+        r.required().custom((end, ctx) => {
+          const start = (ctx.document as { startAt?: string } | undefined)?.startAt;
+          return !end || !start || end > start ? true : "The end must be after the start.";
+        }),
+    }),
+    defineField({
+      name: "placements",
+      title: "Where it may appear",
+      type: "array",
+      group: "basics",
+      of: [{ type: "string" }],
+      options: { list: PLACEMENTS },
+      validation: (r) => r.required().min(1),
+    }),
+    defineField({
+      name: "segments",
+      type: "array",
+      group: "audience",
+      of: [{ type: "string" }],
+      options: { list: SEGMENTS },
+      description: "Leave empty for every segment.",
+    }),
+    defineField({
+      name: "personas",
+      title: "Meant for these customers",
+      type: "array",
+      group: "audience",
+      of: [{ type: "string" }],
+      options: { list: CAMPAIGN_PERSONAS },
+      description: "Leave empty for everyone. The site or personalisation layer makes the final choice.",
+    }),
+    defineField({
+      name: "cities",
+      title: "Regions (cities)",
+      type: "array",
+      group: "audience",
+      of: [{ type: "string" }],
+      options: { list: CAMPAIGN_CITIES },
+      description: "Leave empty for every city. For regional campaigns such as a festival.",
+    }),
+    defineField({
+      name: "items",
+      title: "Content in this campaign",
+      type: "array",
+      group: "content",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "offer" }, { type: "popup" }, { type: "notice" }, { type: "page" }, { type: "product" }] })],
+      description: "The offers, pop-ups, notices and pages this campaign runs.",
+    }),
+    defineField({ name: "notes", type: "text", rows: 3, group: "content", description: "Internal notes for the team. Not shown on the site." }),
+  ],
+  preview: {
+    select: { title: "title", department: "department", kind: "kind", start: "startAt", end: "endAt" },
+    prepare: ({ title, department, kind, start, end }) => {
+      const dept = DEPARTMENTS.find((d) => d.value === department)?.title ?? "No department";
+      const day = (v?: string) => (v ? new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "?");
+      return { title, subtitle: `${dept} · ${kind ?? ""} · ${day(start)} to ${day(end)}` };
+    },
+  },
+  orderings: [{ title: "Start date, newest", name: "startDesc", by: [{ field: "startAt", direction: "desc" }] }],
+});
+
 export const person = defineType({
   name: "person",
   title: "Person",
@@ -357,6 +523,6 @@ export const siteSettings = defineType({
 export const singletonTypes = ["siteSettings", "navigation", "footer"];
 
 export const documentTypes = [
-  page, product, rateTable, offer, faq, branch, article, notice, popup, person,
+  page, product, rateTable, offer, campaign, faq, branch, article, notice, popup, person,
   navigation, footer, siteSettings,
 ];
