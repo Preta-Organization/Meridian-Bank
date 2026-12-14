@@ -30,6 +30,8 @@ const nextConfig: NextConfig = {
       { source: "/apply/savings-account", destination: "/open-account", permanent: false },
       // Login lives in the separate NetBanking app, as at most banks. ?t=card etc. is passed on.
       { source: "/login", destination: `${NETBANKING_URL}/login`, permanent: false },
+      // "Go to NetBanking" for a visitor who is already logged in (the login cookies are shared).
+      { source: "/netbanking", destination: `${NETBANKING_URL}/dashboard`, permanent: false },
     ];
   },
   // Demo site: never indexed by search engines.
