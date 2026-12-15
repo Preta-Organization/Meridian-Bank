@@ -272,6 +272,29 @@ export const CAMPAIGN_PERSONAS = [
   "nri", "small_business", "new_to_bank", "dormant", "churn_risk", "loan_seeker",
 ].map((p) => ({ title: p.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), value: p }));
 
+/**
+ * Customers a campaign must not reach. Each value is an attribute of the personalisation context
+ * (docs/ATTRIBUTE_CONTRACT.md) that is true for the customers left out. Overdue borrowers
+ * (`suppress_credit_offers`) are always left out of credit offers, so they are not listed here.
+ */
+export const CAMPAIGN_EXCLUSIONS = [
+  { title: "Already has a home loan", value: "has_home_loan" },
+  { title: "Already has a personal loan", value: "has_personal_loan" },
+  { title: "Already has a vehicle loan", value: "has_vehicle_loan" },
+  { title: "Already has a credit card", value: "has_credit_card" },
+  { title: "Already has a fixed deposit", value: "has_fd" },
+  { title: "Already has a salary account", value: "has_salary_account" },
+  { title: "Already invests through a SIP", value: "has_sip" },
+  { title: "Already has insurance", value: "has_insurance" },
+];
+
+const FREQUENCY_PERIODS = [
+  { title: "Day", value: "day" },
+  { title: "Week", value: "week" },
+  { title: "Month", value: "month" },
+  { title: "Whole campaign", value: "campaign" },
+];
+
 const CAMPAIGN_CITIES = [
   "Mumbai", "Pune", "Delhi", "Bengaluru", "Chennai", "Hyderabad", "Kolkata", "Ahmedabad",
   "Jaipur", "Lucknow", "Kochi", "Indore",
@@ -378,6 +401,46 @@ export const campaign = defineType({
       of: [{ type: "string" }],
       options: { list: CAMPAIGN_CITIES },
       description: "Leave empty for every city. For regional campaigns such as a festival.",
+    }),
+    defineField({
+      name: "excludeCustomers",
+      title: "Do not show to",
+      type: "array",
+      group: "audience",
+      of: [{ type: "string" }],
+      options: { list: CAMPAIGN_EXCLUSIONS },
+      description:
+        "Customers who should never see this campaign, for example people who already have the product. Customers with an overdue loan never see credit offers, whatever is picked here.",
+    }),
+    defineField({
+      name: "frequencyCap",
+      title: "How often one person sees it",
+      type: "object",
+      group: "audience",
+      description: "Leave empty for no limit.",
+      options: { columns: 2 },
+      fields: [
+        defineField({
+          name: "maxShows",
+          title: "At most (times)",
+          type: "number",
+          validation: (r) => r.integer().min(1).max(50),
+        }),
+        defineField({
+          name: "per",
+          title: "Per",
+          type: "string",
+          options: { list: FREQUENCY_PERIODS },
+          initialValue: "week",
+        }),
+      ],
+      validation: (r) =>
+        r.custom((cap?: { maxShows?: number; per?: string }) => {
+          if (!cap?.maxShows && !cap?.per) return true;
+          if (!cap.maxShows) return "Say how many times, or clear this field.";
+          if (!cap.per) return "Pick a day, week, month or the whole campaign.";
+          return true;
+        }),
     }),
     defineField({
       name: "items",
