@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import { PlacementPick } from "@/components/preta/PlacementPick";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
@@ -29,6 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           data-ctx-claims="attrs"
           data-measure="https://preta-ingest-worker-test.pushkarnagwekar.workers.dev"
         ></script>
+        {/* Right after the loader: shows the CMS placement candidate Preta picked (PlacementSlot). */}
+        <PlacementPick />
         {/* Preta SmartCode End */}
       </head>
       <body className="min-h-screen flex flex-col font-sans">{children}</body>

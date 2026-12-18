@@ -16,6 +16,7 @@ const RATE_TABLE = `kind, title, rowHeader, generalHeader, seniorHeader, effecti
 
 /** A page with its sections; references are resolved to exactly what each section component needs. */
 export const PAGE_QUERY = defineQuery(`*[_type == "page" && slug.current == $slug][0]{
+  _id,
   title,
   "description": seo.description,
   sections[]{

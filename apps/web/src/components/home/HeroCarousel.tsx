@@ -15,7 +15,8 @@ const THEMES: Record<HeroSlide["theme"], { bg: string; fade: string }> = {
   sunrise: { bg: "bg-[#b4471f]", fade: "from-[#b4471f] via-[#b4471f]/85" },
 };
 
-export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
+/** eager: false for a hidden Preta placement candidate, so its first photo is not preloaded. */
+export function HeroCarousel({ slides, eager = true }: { slides: HeroSlide[]; eager?: boolean }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const go = useCallback((n: number) => setI((n + slides.length) % slides.length), [slides.length]);
@@ -53,7 +54,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   fill
                   sizes="(max-width: 768px) 100vw, 60vw"
                   className="object-cover object-center"
-                  {...(idx === 0 ? { preload: true, loading: "eager" as const, fetchPriority: "high" as const } : {})}
+                  {...(idx === 0 && eager ? { preload: true, loading: "eager" as const, fetchPriority: "high" as const } : {})}
                 />
                 <div className={`absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r ${theme.fade} to-transparent md:to-transparent`} />
               </div>

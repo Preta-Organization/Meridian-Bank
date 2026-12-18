@@ -46,7 +46,7 @@ export async function getSiteChrome(): Promise<SiteChrome> {
 }
 
 /** A page's sections from Sanity, or null when Sanity has no such page (the caller renders built-in content). */
-export async function getPage(slug: string): Promise<{ title: string; description?: string; sections: any[] } | null> {
+export async function getPage(slug: string): Promise<{ _id?: string; title: string; description?: string; sections: any[] } | null> {
   return sanityFetch<any>({
     query: PAGE_QUERY,
     params: { slug },
