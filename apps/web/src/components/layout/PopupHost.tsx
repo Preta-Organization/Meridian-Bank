@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ownScope } from "@/sanity/env";
 
 /** A pop-up as marketing configures it in Sanity Studio (document type `popup`). */
 export type PopupView = {
@@ -18,7 +19,67 @@ export type PopupView = {
   pages?: string[] | null;
   startAt?: string | null;
   endAt?: string | null;
+  /** In a live "popup" campaign: shown only when Preta picks it (see prataPick below). */
+  managed?: boolean | null;
 };
+
+/**
+ * Preta (Way A for a CMS placement, as the home hero): the slot plan whose signal is "popup" names the pop-up
+ * this visitor gets, in window.preta.slots.popup = { owner: "sanity", ext: "<pop-up id>", scope: "<project>/<dataset>" }.
+ *
+ *   - Preta picked one of this site's pop-ups        → only that managed pop-up may show
+ *   - Preta decided "not a pop-up" (site, hidden, …)  → no managed pop-up shows
+ *   - no Preta, no "popup" plan, or "*" (every tool)  → managed pop-ups show as they did before Preta
+ * Pop-ups in no campaign are never affected.
+ */
+export const POPUP_PLACEMENT = "popup";
+/** How long to wait for Preta's answer before falling back to the site's own choice. */
+const PRETA_WAIT_MS = 1500;
+
+type PretaPick = { mode: "legacy" } | { mode: "only"; id: string } | { mode: "none" };
+
+function readPick(): PretaPick | null {
+  const w = window as unknown as { preta?: { slotsReady?: boolean; slots?: Record<string, { owner?: unknown; ext?: unknown; scope?: unknown }> } };
+  if (!w.preta?.slotsReady) return null;
+  const e = w.preta.slots?.[POPUP_PLACEMENT];
+  if (!e || e.owner === "*") return { mode: "legacy" };
+  if (e.owner === "sanity" && typeof e.ext === "string" && e.scope === ownScope) return { mode: "only", id: e.ext };
+  return { mode: "none" };
+}
+
+/** Preta's answer for this page view, or "legacy" when it does not come within PRETA_WAIT_MS. */
+function prataPick(onPick: (p: PretaPick) => void): () => void {
+  const now = readPick();
+  if (now) {
+    onPick(now);
+    return () => {};
+  }
+  let done = false;
+  const finish = (p: PretaPick) => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    document.removeEventListener("preta:slots", onSlots);
+    onPick(p);
+  };
+  const onSlots = () => finish(readPick() ?? { mode: "legacy" });
+  const timer = setTimeout(() => finish({ mode: "legacy" }), PRETA_WAIT_MS);
+  document.addEventListener("preta:slots", onSlots);
+  return () => {
+    done = true;
+    clearTimeout(timer);
+    document.removeEventListener("preta:slots", onSlots);
+  };
+}
+
+/** The pop-ups this visitor may get on this page view, after Preta's answer. */
+export function allowedPopups(popups: PopupView[], pick: PretaPick): PopupView[] {
+  if (pick.mode === "legacy") return popups;
+  const unmanaged = popups.filter((p) => !p.managed);
+  if (pick.mode === "none") return unmanaged;
+  const chosen = popups.filter((p) => p.managed && p.id === pick.id);
+  return [...chosen, ...unmanaged];
+}
 
 const SCROLL_SHARE = 0.25; // "scroll" opens once a quarter of the page has been scrolled
 const DISMISSED_KEY = "meridian_popups_closed";
@@ -68,7 +129,50 @@ function remember(key: string) {
   }
 }
 
-/** Shows at most one pop-up per page: the first one (newest edit first) that matches this page and is live. */
+/** The site's own rules (page, dates, trigger) over the allowed pop-ups; returns the cleanup. */
+function startPopup(list: PopupView[], pathname: string, setOpen: (p: PopupView) => void): (() => void) | undefined {
+  const closed = closedIds();
+  const popup = list.find((p) => !closed.includes(`${p.id}@${p.version}`) && isLive(p) && matchesPath(p.pages, pathname));
+  if (!popup) return undefined;
+
+  const show = () => {
+    if (isLive(popup)) setOpen(popup);
+    cleanup();
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const onScroll = () => {
+    const room = document.documentElement.scrollHeight - window.innerHeight;
+    if (room <= 0 || window.scrollY / room >= SCROLL_SHARE) show();
+  };
+  const onLeave = (e: MouseEvent) => {
+    if (!e.relatedTarget && e.clientY <= 0) show();
+  };
+  const cleanup = () => {
+    clearTimeout(timer);
+    window.removeEventListener("scroll", onScroll);
+    document.removeEventListener("mouseout", onLeave);
+  };
+
+  switch (popup.trigger) {
+    case "load":
+      timer = setTimeout(show, 300);
+      break;
+    case "scroll":
+      window.addEventListener("scroll", onScroll, { passive: true });
+      break;
+    case "exit":
+      document.addEventListener("mouseout", onLeave);
+      break;
+    default: // "delay", and the Studio default
+      timer = setTimeout(show, Math.max(0, popup.delaySeconds ?? 8) * 1000);
+  }
+  return cleanup;
+}
+
+/**
+ * Shows at most one pop-up per page: the first one (newest edit first) that matches this page and is live,
+ * among those Preta allows (allowedPopups). A pop-up Preta picked comes first.
+ */
 export function PopupHost({ popups }: { popups: PopupView[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState<PopupView | null>(null);
@@ -76,43 +180,18 @@ export function PopupHost({ popups }: { popups: PopupView[] }) {
 
   useEffect(() => {
     setOpen(null);
-    const closed = closedIds();
-    const popup = popups.find((p) => !closed.includes(`${p.id}@${p.version}`) && isLive(p) && matchesPath(p.pages, pathname));
-    if (!popup) return;
-
-    const show = () => {
-      if (isLive(popup)) setOpen(popup);
-      cleanup();
+    let stopTrigger: (() => void) | undefined;
+    const start = (pick: PretaPick) => {
+      stopTrigger = startPopup(allowedPopups(popups, pick), pathname, setOpen);
     };
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const onScroll = () => {
-      const room = document.documentElement.scrollHeight - window.innerHeight;
-      if (room <= 0 || window.scrollY / room >= SCROLL_SHARE) show();
+    // Wait for Preta only when one of these pop-ups is Preta's to decide; otherwise start at once, as before.
+    const stopWait = popups.some((p) => p.managed) ? prataPick(start) : (start({ mode: "legacy" }), () => {});
+    return () => {
+      stopWait();
+      stopTrigger?.();
     };
-    const onLeave = (e: MouseEvent) => {
-      if (!e.relatedTarget && e.clientY <= 0) show();
-    };
-    const cleanup = () => {
-      clearTimeout(timer);
-      window.removeEventListener("scroll", onScroll);
-      document.removeEventListener("mouseout", onLeave);
-    };
-
-    switch (popup.trigger) {
-      case "load":
-        timer = setTimeout(show, 300);
-        break;
-      case "scroll":
-        window.addEventListener("scroll", onScroll, { passive: true });
-        break;
-      case "exit":
-        document.addEventListener("mouseout", onLeave);
-        break;
-      default: // "delay", and the Studio default
-        timer = setTimeout(show, Math.max(0, popup.delaySeconds ?? 8) * 1000);
-    }
-    return cleanup;
   }, [pathname, popups]);
+
 
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal();

@@ -92,8 +92,14 @@ export const BRANCHES_QUERY = defineQuery(`*[_type == "branch"] | order(city asc
   "id": _id, name, kind, city, state, address, ifsc, hours, "lat": location.lat, "lng": location.lng
 }`);
 
-/** Pop-ups for the PopupHost. Not filtered by date here: the result is cached, the browser checks Start/End. */
+/**
+ * Pop-ups for the PopupHost. Not filtered by date here: the result is cached, the browser checks Start/End.
+ * `managed`: the pop-up is an item of a live campaign whose placements include "popup" (POPUP_PLACEMENT): Preta
+ * decides who sees it (Way A, components/layout/PopupHost.tsx). Any other pop-up shows as it always has.
+ */
 export const POPUPS_QUERY = `*[_type == "popup" && defined(title)] | order(_updatedAt desc) {
   "id": _id, "version": _rev, title, body, "image": image.asset->url,
-  "cta": cta{label, href}, trigger, delaySeconds, pages, startAt, endAt
+  "cta": cta{label, href}, trigger, delaySeconds, pages, startAt, endAt,
+  "managed": count(*[_type == "campaign" && "popup" in placements && references(^._id)
+    && coalesce(dateTime(endAt) > dateTime(now()), true)]) > 0
 }`;
