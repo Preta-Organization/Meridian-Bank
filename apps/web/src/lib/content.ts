@@ -237,5 +237,6 @@ export async function getBranches(): Promise<BranchView[]> {
 
 /** Pop-ups marketing set up in Studio. Refreshed by the webhook (tag "popup"). */
 export async function getPopups(): Promise<PopupView[]> {
-  return sanityFetch({ query: POPUPS_QUERY, tags: ["popup"], fallback: [] });
+  // "campaign" too: a pop-up's `managed` (Preta decides) changes when a campaign naming it is published.
+  return sanityFetch({ query: POPUPS_QUERY, tags: ["popup", "campaign"], fallback: [] });
 }
