@@ -1,4 +1,4 @@
-import { defineArrayMember, defineField, defineType, type SlugIsUniqueValidator } from "sanity";
+ import { defineArrayMember, defineField, defineType, type SlugIsUniqueValidator } from "sanity";
 import { PRODUCT_CATEGORIES, SEGMENTS } from "../objects";
 import { sectionTypeNames } from "../sections";
 
@@ -234,6 +234,330 @@ export const popup = defineType({
   ],
 });
 
+/** The bank's departments, as each owns its own campaigns and targets. */
+export const DEPARTMENTS = [
+  { title: "Marketing", value: "marketing" },
+  { title: "Regional marketing", value: "regional_marketing" },
+  { title: "Cards", value: "cards" },
+  { title: "Savings and deposits", value: "savings" },
+  { title: "Home loans", value: "home_loans" },
+  { title: "Personal loans", value: "personal_loans" },
+  { title: "Vehicle finance", value: "vehicle_finance" },
+  { title: "Wealth", value: "wealth" },
+  { title: "Insurance", value: "insurance" },
+  { title: "NRI banking", value: "nri" },
+  { title: "Business banking", value: "business" },
+  { title: "Digital banking", value: "digital" },
+  { title: "Customer service", value: "customer_service" },
+  { title: "Risk", value: "risk" },
+  { title: "Compliance", value: "compliance" },
+];
+
+/** Where a campaign may appear. The site (and any personalisation layer) decides the final placement. */
+export const PLACEMENTS = [
+  { title: "Home page hero", value: "home_hero" },
+  { title: "Product page banner", value: "product_banner" },
+  { title: "Offers page", value: "offers_page" },
+  { title: "Mega menu promo card", value: "menu_promo" },
+  { title: "Notice bar", value: "notice_bar" },
+  { title: "Pop-up", value: "popup" },
+  { title: "NetBanking dashboard card", value: "netbanking_card" },
+  { title: "NetBanking login page", value: "netbanking_login" },
+  { title: "Email or SMS", value: "messaging" },
+];
+
+/** The customer groups a campaign is meant for (the same persona names the bank's core uses). */
+export const CAMPAIGN_PERSONAS = [
+  "student", "young_salaried", "family_home_buyer", "card_heavy", "hni", "senior_citizen",
+  "nri", "small_business", "new_to_bank", "dormant", "churn_risk", "loan_seeker", "mass_affluent", "rural_core",
+].map((p) => ({ title: p.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), value: p }));
+
+/**
+ * Customers a campaign must not reach. Each value is an attribute of the personalisation context
+ * (docs/ATTRIBUTE_CONTRACT.md) that is true for the customers left out. Overdue borrowers
+ * (`suppress_credit_offers`) are always left out of credit offers, so they are not listed here.
+ */
+export const CAMPAIGN_EXCLUSIONS = [
+  { title: "Already has a home loan", value: "has_home_loan" },
+  { title: "Already has a personal loan", value: "has_personal_loan" },
+  { title: "Already has a vehicle loan", value: "has_vehicle_loan" },
+  { title: "Already has a credit card", value: "has_credit_card" },
+  { title: "Already has a fixed deposit", value: "has_fd" },
+  { title: "Already has a salary account", value: "has_salary_account" },
+  { title: "Already invests through a SIP", value: "has_sip" },
+  { title: "Already has insurance", value: "has_insurance" },
+];
+
+const FREQUENCY_PERIODS = [
+  { title: "Day", value: "day" },
+  { title: "Week", value: "week" },
+  { title: "Month", value: "month" },
+  { title: "Whole campaign", value: "campaign" },
+];
+
+const CAMPAIGN_CITIES = [
+  "Mumbai", "Pune", "Delhi", "Bengaluru", "Chennai", "Hyderabad", "Kolkata", "Ahmedabad",
+  "Jaipur", "Lucknow", "Kochi", "Indore",
+];
+
+/**
+ * A campaign groups what one department runs for one goal over a period (for example "Diwali 2026": a
+ * home banner, two offers and a pop-up). It records the owner, kind, dates, intended placements and
+ * audience; the items themselves stay their own documents.
+ */
+/**
+ * A customer persona as the bank names it: who they are, what they want, and the signals that usually point to
+ * them. Content only: who really belongs to a persona is decided by the bank's own data (core banking, CRM) or by
+ * the personalisation layer (Preta). Campaigns point at personas with `targetPersonas`.
+ * `key` is the persona's stable name, the same one the bank's core and the older `personas` list use.
+ */
+export const PERSONA_GROUPS = [
+  { title: "Life stage", value: "life_stage" },
+  { title: "Wealth / income", value: "wealth" },
+  { title: "Product interest", value: "product_interest" },
+  { title: "Relationship (lifecycle)", value: "relationship" },
+  { title: "Segment (who they are)", value: "segment" },
+];
+
+export const persona = defineType({
+  name: "persona",
+  title: "Persona",
+  type: "document",
+  groups: [
+    { name: "who", title: "Who", default: true },
+    { name: "signals", title: "Signals" },
+  ],
+  fields: [
+    defineField({ name: "name", type: "string", group: "who", validation: (r) => r.required().max(60) }),
+    defineField({
+      name: "key",
+      type: "slug",
+      group: "who",
+      description: "Stable name used by the bank's systems and by campaigns, e.g. card_heavy. Do not change once used.",
+      options: {
+        source: "name",
+        maxLength: 40,
+        slugify: (input: string) => input.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40),
+      },
+      validation: (r) =>
+        r.required().custom((v?: { current?: string }) =>
+          !v?.current || /^[a-z][a-z0-9_]{1,39}$/.test(v.current) ? true : "Lower case letters, numbers and _ only, starting with a letter."),
+    }),
+    defineField({
+      name: "group",
+      title: "Kind of persona",
+      type: "string",
+      group: "who",
+      options: { list: PERSONA_GROUPS, layout: "radio" },
+      validation: (r) => r.required(),
+    }),
+    defineField({ name: "description", title: "Who they are", type: "text", rows: 3, group: "who", validation: (r) => r.required().max(400) }),
+    defineField({
+      name: "needs",
+      title: "What they want from the bank",
+      type: "array",
+      group: "who",
+      of: [{ type: "string" }],
+      description: "A few short lines, e.g. 'Rewards on travel'.",
+    }),
+    defineField({
+      name: "products",
+      title: "Products that fit",
+      type: "array",
+      group: "who",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "product" }] })],
+    }),
+    defineField({
+      name: "signals",
+      title: "How to recognise them on the site",
+      type: "array",
+      group: "signals",
+      of: [{ type: "string" }],
+      description:
+        "Hints for the personalisation team, in words, e.g. 'Viewed card pages 3+ times in 30 days'. The real rule is built and approved in the personalisation layer.",
+    }),
+    defineField({
+      name: "sensitive",
+      title: "Uses regulated or sensitive data",
+      type: "boolean",
+      group: "signals",
+      initialValue: false,
+      description: "Tick when telling this persona apart needs age, gender, health or similar data. Such a persona needs compliance sign-off and the customer's consent.",
+    }),
+    defineField({ name: "owner", title: "Owner team", type: "string", group: "who", options: { list: DEPARTMENTS } }),
+  ],
+  preview: {
+    select: { title: "name", key: "key.current", group: "group" },
+    prepare: ({ title, key, group }) => ({ title, subtitle: [key, group?.replace(/_/g, " ")].filter(Boolean).join(" · ") }),
+  },
+});
+
+export const campaign = defineType({
+  name: "campaign",
+  title: "Campaign",
+  type: "document",
+  groups: [
+    { name: "basics", title: "Basics", default: true },
+    { name: "audience", title: "Audience" },
+    { name: "content", title: "Content" },
+  ],
+  fields: [
+    defineField({ name: "title", type: "string", group: "basics", validation: (r) => r.required().max(80) }),
+    slugField(),
+    defineField({
+      name: "department",
+      type: "string",
+      group: "basics",
+      options: { list: DEPARTMENTS },
+      description: "The team that owns this campaign and its targets.",
+      validation: (r) => r.required(),
+    }),
+    defineField({ name: "owner", title: "Owner", type: "string", group: "basics", description: "Name of the person responsible (no email or phone)." }),
+    defineField({
+      name: "kind",
+      type: "string",
+      group: "basics",
+      options: {
+        list: [
+          { title: "Promotional (needs marketing consent)", value: "promotional" },
+          { title: "Service (helps with a task the customer is doing)", value: "service" },
+          { title: "Regulatory (must be shown)", value: "regulatory" },
+        ],
+        layout: "radio",
+      },
+      initialValue: "promotional",
+      validation: (r) => r.required(),
+    }),
+    defineField({
+      name: "objective",
+      type: "string",
+      group: "basics",
+      options: {
+        list: [
+          { title: "Acquire new customers", value: "acquisition" },
+          { title: "Cross-sell to existing customers", value: "cross_sell" },
+          { title: "Activate a product", value: "activation" },
+          { title: "Keep customers (retention)", value: "retention" },
+          { title: "Bring back inactive customers", value: "reactivation" },
+          { title: "Service or awareness", value: "awareness" },
+        ],
+      },
+    }),
+    defineField({ name: "startAt", type: "datetime", group: "basics", validation: (r) => r.required() }),
+    defineField({
+      name: "endAt",
+      type: "datetime",
+      group: "basics",
+      validation: (r) =>
+        r.required().custom((end, ctx) => {
+          const start = (ctx.document as { startAt?: string } | undefined)?.startAt;
+          return !end || !start || end > start ? true : "The end must be after the start.";
+        }),
+    }),
+    defineField({
+      name: "placements",
+      title: "Where it may appear",
+      type: "array",
+      group: "basics",
+      of: [{ type: "string" }],
+      options: { list: PLACEMENTS },
+      validation: (r) => r.required().min(1),
+    }),
+    defineField({
+      name: "segments",
+      type: "array",
+      group: "audience",
+      of: [{ type: "string" }],
+      options: { list: SEGMENTS },
+      description: "Leave empty for every segment.",
+    }),
+    defineField({
+      name: "targetPersonas",
+      title: "Meant for these personas",
+      type: "array",
+      group: "audience",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "persona" }] })],
+      description: "Pick from Personas. Leave empty for everyone. The site or personalisation layer makes the final choice.",
+    }),
+    defineField({
+      name: "personas",
+      title: "Meant for these customers (names, older list)",
+      type: "array",
+      group: "audience",
+      of: [{ type: "string" }],
+      options: { list: CAMPAIGN_PERSONAS },
+      description: "Leave empty for everyone. The site or personalisation layer makes the final choice.",
+    }),
+    defineField({
+      name: "cities",
+      title: "Regions (cities)",
+      type: "array",
+      group: "audience",
+      of: [{ type: "string" }],
+      options: { list: CAMPAIGN_CITIES },
+      description: "Leave empty for every city. For regional campaigns such as a festival.",
+    }),
+    defineField({
+      name: "excludeCustomers",
+      title: "Do not show to",
+      type: "array",
+      group: "audience",
+      of: [{ type: "string" }],
+      options: { list: CAMPAIGN_EXCLUSIONS },
+      description:
+        "Customers who should never see this campaign, for example people who already have the product. Customers with an overdue loan never see credit offers, whatever is picked here.",
+    }),
+    defineField({
+      name: "frequencyCap",
+      title: "How often one person sees it",
+      type: "object",
+      group: "audience",
+      description: "Leave empty for no limit.",
+      options: { columns: 2 },
+      fields: [
+        defineField({
+          name: "maxShows",
+          title: "At most (times)",
+          type: "number",
+          validation: (r) => r.integer().min(1).max(50),
+        }),
+        defineField({
+          name: "per",
+          title: "Per",
+          type: "string",
+          options: { list: FREQUENCY_PERIODS },
+          initialValue: "week",
+        }),
+      ],
+      validation: (r) =>
+        r.custom((cap?: { maxShows?: number; per?: string }) => {
+          if (!cap?.maxShows && !cap?.per) return true;
+          if (!cap.maxShows) return "Say how many times, or clear this field.";
+          if (!cap.per) return "Pick a day, week, month or the whole campaign.";
+          return true;
+        }),
+    }),
+    defineField({
+      name: "items",
+      title: "Content in this campaign",
+      type: "array",
+      group: "content",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "offer" }, { type: "popup" }, { type: "notice" }, { type: "page" }, { type: "product" }] })],
+      description: "The offers, pop-ups, notices and pages this campaign runs.",
+    }),
+    defineField({ name: "notes", type: "text", rows: 3, group: "content", description: "Internal notes for the team. Not shown on the site." }),
+  ],
+  preview: {
+    select: { title: "title", department: "department", kind: "kind", start: "startAt", end: "endAt" },
+    prepare: ({ title, department, kind, start, end }) => {
+      const dept = DEPARTMENTS.find((d) => d.value === department)?.title ?? "No department";
+      const day = (v?: string) => (v ? new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "?");
+      return { title, subtitle: `${dept} · ${kind ?? ""} · ${day(start)} to ${day(end)}` };
+    },
+  },
+  orderings: [{ title: "Start date, newest", name: "startDesc", by: [{ field: "startAt", direction: "desc" }] }],
+});
+
 export const person = defineType({
   name: "person",
   title: "Person",
@@ -357,6 +681,6 @@ export const siteSettings = defineType({
 export const singletonTypes = ["siteSettings", "navigation", "footer"];
 
 export const documentTypes = [
-  page, product, rateTable, offer, faq, branch, article, notice, popup, person,
+  page, product, rateTable, offer, persona, campaign, faq, branch, article, notice, popup, person,
   navigation, footer, siteSettings,
 ];

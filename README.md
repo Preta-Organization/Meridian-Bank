@@ -23,7 +23,9 @@ In Sanity → API → CORS origins, add `http://localhost:3333` and `http://loca
 
 ## Rules
 
-- Demo only: the banner on every page, `noindex`, and no real password, card or ID fields anywhere.
+- Demo only: `noindex`, and no real password, card or ID fields anywhere.
 - Fictional brand: no logo, colour or design taken from a real bank.
 
 Plan: `../docs/MERIDIAN_DEMO_BANK_PLAN.md`
+
+Deploy: [docs/DEPLOY.md](docs/DEPLOY.md)

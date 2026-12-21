@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* Same tokens as the public website (apps/web/src/app/globals.css). */
+@theme {
+  --color-navy-950: #061528;
+  --color-navy-900: #0a2240;
+  --color-navy-800: #0f2f57;
+  --color-navy-700: #16406f;
+  --color-navy-100: #e6edf6;
+  --color-navy-50: #f3f6fb;
+  --color-teal-700: #00756f;
+  --color-teal-600: #008c84;
+  --color-teal-500: #00a69c;
+  --color-teal-100: #d9f3f1;
+  --color-teal-50: #effaf9;
+  --color-gold-500: #f2b233;
+  --color-gold-100: #fdf1d6;
+  --color-ink: #1c2533;
+  --color-muted: #5b6676;
+  --color-line: #dde3eb;
+  --color-page: #f5f7fa;
+  --shadow-card: 0 1px 2px rgb(10 34 64 / 0.06), 0 4px 16px rgb(10 34 64 / 0.06);
+  --shadow-pop: 0 12px 40px rgb(10 34 64 / 0.18);
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html { background: var(--color-page); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-teal-600); outline-offset: 2px; }

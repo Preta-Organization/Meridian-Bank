@@ -7,8 +7,9 @@ import { sanityConfigured } from "@/sanity/env";
 import { sanityFetch } from "@/sanity/lib/fetch";
 import {
   ARTICLES_QUERY, CATEGORY_QUERY, CHROME_QUERY, FAQS_QUERY, CHILD_SLUGS_QUERY, ARTICLE_QUERY, ARTICLE_SLUGS_QUERY, BRANCHES_QUERY, OFFER_QUERY, OFFER_SLUGS_QUERY, OFFERS_QUERY, PAGE_QUERY, PRODUCT_PATHS_QUERY, PRODUCT_QUERY, RATE_TABLES_QUERY,
-  SEGMENT_PRODUCTS_QUERY,
+  POPUPS_QUERY, SEGMENT_PRODUCTS_QUERY,
 } from "@/sanity/queries";
+import type { PopupView } from "@/components/layout/PopupHost";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- GROQ results are mapped field by field below */
 
@@ -45,7 +46,7 @@ export async function getSiteChrome(): Promise<SiteChrome> {
 }
 
 /** A page's sections from Sanity, or null when Sanity has no such page (the caller renders built-in content). */
-export async function getPage(slug: string): Promise<{ title: string; description?: string; sections: any[] } | null> {
+export async function getPage(slug: string): Promise<{ _id?: string; title: string; description?: string; sections: any[] } | null> {
   return sanityFetch<any>({
     query: PAGE_QUERY,
     params: { slug },
@@ -54,7 +55,7 @@ export async function getPage(slug: string): Promise<{ title: string; descriptio
   });
 }
 
-export async function getArticles(): Promise<{ title: string; category: string; excerpt: string; href: string }[]> {
+export async function getArticles(): Promise<{ title: string; category: string; excerpt: string; href: string; image?: string | null }[]> {
   return sanityFetch({ query: ARTICLES_QUERY, tags: ["article"], fallback: [] });
 }
 
@@ -140,7 +141,7 @@ export async function getRateTables(): Promise<RateTable[]> {
 
 // ── Offers ─────────────────────────────────────────────────────────────────
 
-export type OfferCardView = { title: string; partner: string; category: string; text: string; slug: string; endAt?: string };
+export type OfferCardView = { title: string; partner: string; category: string; text: string; slug: string; endAt?: string; image?: string | null };
 
 export type OfferView = OfferCardView & {
   description: string;
@@ -232,4 +233,10 @@ export type BranchView = (typeof builtInBranches)[number];
 
 export async function getBranches(): Promise<BranchView[]> {
   return sanityFetch<BranchView[]>({ query: BRANCHES_QUERY, tags: ["branch"], fallback: sanityConfigured ? [] : builtInBranches });
+}
+
+/** Pop-ups marketing set up in Studio. Refreshed by the webhook (tag "popup"). */
+export async function getPopups(): Promise<PopupView[]> {
+  // "campaign" too: a pop-up's `managed` (Preta decides) changes when a campaign naming it is published.
+  return sanityFetch({ query: POPUPS_QUERY, tags: ["popup", "campaign"], fallback: [] });
 }

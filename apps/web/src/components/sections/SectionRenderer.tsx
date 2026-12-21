@@ -1,4 +1,4 @@
-import { OFFER_TONE, type HeroSlide, type Offer, type QuickIcon } from "@meridian/content";
+import { OFFER_TONE, type Offer, type QuickIcon } from "@meridian/content";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { ProductTabs } from "@/components/home/ProductTabs";
 import { QuickActions } from "@/components/home/QuickActions";
@@ -7,12 +7,13 @@ import {
 } from "@/components/home/Sections";
 import { FaqList } from "@/components/product/ProductParts";
 import { getArticles } from "@/lib/content";
+import { hasLink, toHeroSlides } from "@/lib/hero";
+import { PlacementSlot } from "@/components/preta/PlacementSlot";
+import type { PlacementCandidate } from "@/sanity/lib/placements";
 import { FeatureGrid, InfoCards, PageHero, RichText, Steps } from "./ContentSections";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- section shapes come from PAGE_QUERY */
 
-
-const hasLink = (l: any): l is { label: string; href: string } => Boolean(l?.label && l?.href);
 
 async function Blog({ heading, count }: { heading?: string; count?: number }) {
   const articles = (await getArticles()).slice(0, count ?? 3);
@@ -26,12 +27,16 @@ async function Blog({ heading, count }: { heading?: string; count?: number }) {
 export function SectionRenderer({
   sections,
   breadcrumbs,
+  heroPlacement,
 }: {
   sections: any[];
   /** Shown in a pageHero section, built by the route from the page's place in the site. */
   breadcrumbs?: { label: string; href?: string }[];
+  /** Preta placement of the page's first hero, with the other projects' candidates (see PlacementSlot). */
+  heroPlacement?: { name: string; candidates: PlacementCandidate[] };
 }) {
   const out: React.ReactNode[] = [];
+  let placed = false;
 
   for (let i = 0; i < sections.length; i++) {
     const s = sections[i];
@@ -39,18 +44,14 @@ export function SectionRenderer({
 
     switch (s._type) {
       case "heroCarousel": {
-        const slides: HeroSlide[] = (s.slides ?? [])
-          .filter((x: any) => x?.title && hasLink(x.cta))
-          .map((x: any) => ({
-            eyebrow: x.eyebrow ?? "",
-            title: x.title,
-            text: x.text ?? "",
-            theme: x.theme ?? "navy",
-            art: x.art ?? "home",
-            cta: x.cta,
-            ...(hasLink(x.secondaryCta) ? { secondaryCta: x.secondaryCta } : {}),
-          }));
-        if (slides.length) out.push(<HeroCarousel key={k} slides={slides} />);
+        const slides = toHeroSlides(s.slides);
+        if (!slides.length) break;
+        const hero = <HeroCarousel key={k} slides={slides} />;
+        // Preta placement: the first hero of a page that names one (the home page: home_hero).
+        if (heroPlacement && !placed) {
+          placed = true;
+          out.push(<PlacementSlot key={k} name={heroPlacement.name} candidates={heroPlacement.candidates}>{hero}</PlacementSlot>);
+        } else out.push(hero);
         break;
       }
       case "quickLinks": {
@@ -96,7 +97,7 @@ export function SectionRenderer({
         if (s.items?.length) out.push(<TrustBand key={k} heading={s.heading} stats={s.items} />);
         break;
       case "ctaBanner":
-        if (s.title) out.push(<CtaBanner key={k} title={s.title} text={s.text} cta={hasLink(s.cta) ? s.cta : undefined} />);
+        if (s.title) out.push(<CtaBanner key={k} title={s.title} text={s.text} image={s.image} cta={hasLink(s.cta) ? s.cta : undefined} />);
         break;
       case "blogTeaser":
         out.push(<Blog key={k} heading={s.heading} count={s.count} />);

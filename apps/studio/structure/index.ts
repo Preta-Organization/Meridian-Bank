@@ -36,6 +36,30 @@ export const structure: StructureResolver = (S) =>
             ),
         ),
       S.documentTypeListItem("rateTable").title("Rate tables"),
+      S.listItem()
+        .title("Campaigns")
+        .id("campaigns")
+        .child(
+          S.list()
+            .title("Campaigns")
+            .items([
+              S.listItem()
+                .title("Running now")
+                .id("campaigns-live")
+                .child(S.documentList().title("Running now").filter('_type == "campaign" && startAt <= now() && endAt > now()')),
+              S.listItem()
+                .title("Coming up")
+                .id("campaigns-next")
+                .child(S.documentList().title("Coming up").filter('_type == "campaign" && startAt > now()')),
+              S.listItem()
+                .title("Ended")
+                .id("campaigns-ended")
+                .child(S.documentList().title("Ended").filter('_type == "campaign" && endAt <= now()')),
+              S.divider(),
+              S.documentTypeListItem("campaign").title("All campaigns"),
+            ]),
+        ),
+      S.documentTypeListItem("persona").title("Personas"),
       S.documentTypeListItem("offer").title("Offers"),
       S.divider(),
       S.documentTypeListItem("notice").title("Notices"),

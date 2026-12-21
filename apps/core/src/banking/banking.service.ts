@@ -18,10 +18,12 @@ export class BankingService {
   async profile(customerId: string) {
     const c = await this.db.one<Record<string, unknown> & { email: string | null; mobile: string | null; full_name: string }>(
       `select c.customer_id, c.full_name, c.email, c.mobile, c.segment, c.value_segment, c.city, c.home_branch_ifsc,
-              c.joined_on, c.language, k.status as kyc_status, k.rekyc_due_on, a.last_login_at
+              c.joined_on, c.language, k.status as kyc_status, k.rekyc_due_on,
+              -- The login before this one (a login starts a session family; refreshes add rows to it).
+              (select min(s.created_at) from identity.sessions s where s.customer_id = c.customer_id
+               group by s.family_id order by min(s.created_at) desc offset 1 limit 1) as previous_login_at
        from core.customers c
        left join core.kyc k using (customer_id)
-       left join identity.customer_auth a using (customer_id)
        where c.customer_id = $1`, [customerId],
     );
     if (!c) throw new NotFoundException();
@@ -29,7 +31,7 @@ export class BankingService {
       customerId: c.customer_id, fullName: c.full_name, firstName: c.full_name.split(" ")[0],
       email: maskEmail(c.email), mobile: mask(c.mobile), segment: c.segment, valueSegment: c.value_segment,
       city: c.city, homeBranchIfsc: c.home_branch_ifsc, customerSince: c.joined_on, language: c.language,
-      kycStatus: c.kyc_status, rekycDueOn: c.rekyc_due_on, lastLoginAt: c.last_login_at,
+      kycStatus: c.kyc_status, rekycDueOn: c.rekyc_due_on, previousLoginAt: c.previous_login_at,
     };
   }
 
@@ -152,6 +154,37 @@ export class BankingService {
       return { reference, status: "posted", amountPaise: t.amountPaise, balanceAfterPaise: fromAfter, route: internal ? "within Meridian" : "NEFT / IMPS" };
     });
     return result;
+  }
+
+  consents(customerId: string) {
+    return this.db.many(
+      `select purpose, granted, decided_at as "decidedAt", source from channel.consents where customer_id = $1 order by purpose`,
+      [customerId],
+    );
+  }
+
+  /** Changes consent. Every change is audited; marketing also updates the contact preference. */
+  async updateConsents(req: BankRequest, customerId: string, changes: Partial<Record<"personalisation" | "marketing" | "analytics" | "partner_sharing", boolean>>) {
+    const entries = Object.entries(changes).filter(([, v]) => v !== undefined) as [string, boolean][];
+    await this.db.tx(async (c) => {
+      for (const [purpose, granted] of entries) {
+        await this.db.many(
+          `insert into channel.consents (customer_id, purpose, granted, notice_version, source) values ($1, $2, $3, 'v1', 'netbanking')
+           on conflict (customer_id, purpose) do update set granted = excluded.granted, source = 'netbanking', decided_at = now()
+           where channel.consents.granted is distinct from excluded.granted`,
+          [customerId, purpose, granted], c,
+        );
+      }
+      if (changes.marketing !== undefined) {
+        await this.db.many(
+          `insert into channel.preferences (customer_id, marketing_opt_in) values ($1, $2)
+           on conflict (customer_id) do update set marketing_opt_in = excluded.marketing_opt_in, updated_at = now()`,
+          [customerId, changes.marketing], c,
+        );
+      }
+      await this.audit.write(req, { action: "consent.change", outcome: "ok", detail: Object.fromEntries(entries) }, c);
+    });
+    return this.consents(customerId);
   }
 
   private async ownAccount(customerId: string, accountNo: string) {

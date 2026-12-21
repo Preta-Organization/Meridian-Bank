@@ -46,3 +46,24 @@ Needs `psql` (`brew install postgresql@17`). Running it again is safe: applied f
 
 Never edit an applied file. Add the next one, e.g. `migrations/0002_add_x.sql`. Each file runs in a
 single transaction, so a failing file changes nothing.
+
+## Nightly insights batch
+
+`crm.compute_insights()` (migration 0004) recomputes `crm.customer_insights` for every customer:
+six propensity scores (plain rules, model `demo-rules-1`), churn risk, value band, bureau band,
+salary day, top spend category, 30-day transaction band, UPI share and travel card spend. Each run is
+logged in `crm.batch_runs`. On Supabase, pg_cron runs it at 02:00 IST. Run it now:
+
+```sh
+npm run insights -w @meridian/db              # everyone
+npm run insights -w @meridian/db MD1234567    # one customer
+```
+
+Measured locally: 1 lakh customers with 10 lakh ledger lines take about 4 seconds.
+
+## Size on the free plan (500 MB)
+
+Measured locally: 1 lakh customers with a minimal profile and 5 transactions each already use
+**391 MB** (ledger 160 MB, transactions 121 MB, insights 42 MB). A full profile from account opening
+(KYC, addresses, card, UPI, consents, login) adds more. Plan the visitor simulation for fewer
+customers, or keep only the last 30 days of transactions and audit log.

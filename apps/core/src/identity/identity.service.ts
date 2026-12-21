@@ -82,7 +82,7 @@ export class IdentityService {
       return s;
     });
     await this.audit.write(req, { action: "login.success", outcome: "ok", actor: customerId });
-    return issued;
+    return this.withContext(customerId, issued);
   }
 
   /**
@@ -91,7 +91,7 @@ export class IdentityService {
    */
   async refresh(req: BankRequest, refreshToken: string | undefined) {
     if (!refreshToken) throw new UnauthorizedException("Please log in.");
-    return this.db.tx(async (client) => {
+    const rotated = await this.db.tx(async (client) => {
       const s = await this.db.one<{ session_id: string; family_id: string; customer_id: string; rotated: boolean; revoked: boolean; expired: boolean; expires_at: Date }>(
         `select session_id, family_id, customer_id, expires_at, rotated_at is not null as rotated,
                 revoked_at is not null as revoked, expires_at <= now() as expired
@@ -106,8 +106,10 @@ export class IdentityService {
       }
       if (s.expired) throw new UnauthorizedException("Your session has ended. Please log in again.");
       await this.db.many(`update identity.sessions set rotated_at = now() where session_id = $1`, [s.session_id], client);
-      return this.startSession(client, s.customer_id, s.family_id, req.header("user-agent"), this.audit.ipHash(req), s.expires_at);
+      const next = await this.startSession(client, s.customer_id, s.family_id, req.header("user-agent"), this.audit.ipHash(req), s.expires_at);
+      return { customerId: s.customer_id, next };
     });
+    return rotated ? this.withContext(rotated.customerId, rotated.next) : null;
   }
 
   async logout(req: BankRequest, sessionId?: string, refreshToken?: string) {
@@ -120,7 +122,16 @@ export class IdentityService {
     await this.audit.write(req, { action: "logout", outcome: "ok", actor: s.customer_id });
   }
 
-  private async startSession(client: Tx, customerId: string, familyId: string, userAgent?: string, ipHash?: string, expiresAt?: Date): Promise<IssuedSession> {
+  /**
+   * Signed outside the transaction on purpose: the context query takes its own connection, and on
+   * Vercel the pool has one (PG_POOL_MAX=1), so running it inside a transaction waits forever.
+   */
+  private async withContext(customerId: string, s: Omit<IssuedSession, "context">): Promise<IssuedSession> {
+    const { token: context } = await this.context.token(customerId);
+    return { ...s, context };
+  }
+
+  private async startSession(client: Tx, customerId: string, familyId: string, userAgent?: string, ipHash?: string, expiresAt?: Date): Promise<Omit<IssuedSession, "context">> {
     const refresh = newOpaqueToken();
     const row = await this.db.one<{ session_id: string; expires_at: Date }>(
       `insert into identity.sessions (family_id, customer_id, refresh_hash, user_agent, ip_hash, expires_at)
@@ -129,8 +140,7 @@ export class IdentityService {
       client,
     );
     const access = await this.tokens.signAccess({ customerId, sessionId: row!.session_id });
-    const { token: context } = await this.context.token(customerId);
-    return { access, refresh, refreshExpiresAt: row!.expires_at, context };
+    return { access, refresh, refreshExpiresAt: row!.expires_at };
   }
 
   private lockedError(until: Date) {

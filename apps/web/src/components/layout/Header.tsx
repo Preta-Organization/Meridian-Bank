@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowRight, ChevronDown, Headphones, Languages, LogIn, MapPin, Menu, Search, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Headphones, Languages, LogIn, LogOut, MapPin, Menu, Search, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { loginOptions, navigation as builtInNavigation, SEGMENTS, type MenuTab, type Segment } from "@meridian/content";
 import { Logo } from "./Logo";
+import { useBankSession } from "./useBankSession";
 
 function segmentOf(path: string): Segment {
   const first = path.split("/")[1];
@@ -21,6 +22,7 @@ export function Header({ navigation = builtInNavigation }: { navigation?: Record
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { session, logout } = useBankSession();
 
   // Close every menu when the route changes (state adjusted during render, not in an effect).
   const [lastPath, setLastPath] = useState(pathname);
@@ -127,9 +129,34 @@ export function Header({ navigation = builtInNavigation }: { navigation?: Record
               aria-expanded={loginOpen}
               className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-md bg-navy-900 px-4 text-sm font-bold text-white hover:bg-navy-800"
             >
-              <LogIn className="size-4" /> Login <ChevronDown className="size-4" />
+              {session ? (
+                <>
+                  <UserRound className="size-4" /> Hi, {session.firstName} <ChevronDown className="size-4" />
+                </>
+              ) : (
+                <>
+                  <LogIn className="size-4" /> Login <ChevronDown className="size-4" />
+                </>
+              )}
             </button>
-            {loginOpen && (
+            {loginOpen && session && (
+              <div className="absolute right-0 top-12 w-60 rounded-lg bg-white shadow-pop ring-1 ring-line py-2">
+                <Link href="/netbanking" prefetch={false} className="flex items-center justify-between px-4 py-2.5 text-sm font-medium text-ink hover:bg-navy-50">
+                  Go to NetBanking <ArrowRight className="size-4 text-teal-600" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginOpen(false);
+                    void logout();
+                  }}
+                  className="flex w-full items-center justify-between px-4 py-2.5 text-sm font-medium text-ink hover:bg-navy-50"
+                >
+                  Log out <LogOut className="size-4 text-teal-600" />
+                </button>
+              </div>
+            )}
+            {loginOpen && !session && (
               <div className="absolute right-0 top-12 w-60 rounded-lg bg-white shadow-pop ring-1 ring-line py-2">
                 {loginOptions.map((o) => (
                   <Link key={o.href} href={o.href} className="flex items-center justify-between px-4 py-2.5 text-sm font-medium text-ink hover:bg-navy-50">

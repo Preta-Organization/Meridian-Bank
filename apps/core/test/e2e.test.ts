@@ -13,7 +13,7 @@ import { Config } from "../src/config.js";
 
 const dbUrl = process.env.TEST_DATABASE_URL;
 if (!dbUrl || dbUrl.includes("supabase")) throw new Error("Set TEST_DATABASE_URL to a throwaway local database.");
-
+ 
 // A stand-in for Sanity's query API with a fixed offer catalogue.
 const day = 86_400_000;
 const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * day).toISOString();
@@ -35,7 +35,10 @@ const config = new Config({
   ACCESS_TOKEN_SECRET: randomBytes(48).toString("base64url"),
   CONTEXT_PRIVATE_KEY: generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
   CONTEXT_KEY_ID: "test-key",
+  CONTEXT_UID_SECRET: randomBytes(32).toString("base64url"),
   COOKIE_SECURE: "false",
+  // Same as Vercel: one connection, so a query outside a running transaction hangs here too.
+  PG_POOL_MAX: "1",
   SANITY_API_HOST: sanityHost,
 });
 
@@ -178,6 +181,8 @@ describe("account opening → login → banking", () => {
     assert.equal(attrs.has_salary_account, false);
     const text = JSON.stringify(payload);
     for (const secretish of [m.customerId, m.accountNo, "Manav", "example.com", "0987654321"]) assert.ok(!text.includes(secretish), `token leaks ${secretish}`);
+    assert.match(String(attrs.uid), /^[0-9a-f]{32}$/, "uid: 32 hex characters");
+    assert.equal((await manav.call("GET", "/api/context")).body.attributes.uid, attrs.uid, "the same uid every time");
 
     await logIn(riya, r.customerId);
     const none = await riya.call("GET", "/api/context");
@@ -240,6 +245,19 @@ describe("account opening → login → banking", () => {
 
     const shown = await sql.query(`select count(*) n from crm.campaign_responses where customer_id = $1 and response = 'shown'`, [m.customerId]);
     assert.ok(Number(shown.rows[0].n) >= 3, "what was shown is recorded");
+  });
+
+  test("consent change is saved, audited and reflected in the context token at once", async () => {
+    const off = await manav.call("PUT", "/api/me/consents", { personalisation: false });
+    assert.equal(off.status, 200, JSON.stringify(off.body));
+    assert.equal(off.body.find((c: { purpose: string }) => c.purpose === "personalisation").granted, false);
+    const ctxOff = await manav.call("GET", "/api/context");
+    assert.deepEqual(ctxOff.body.attributes, { consent_personalisation: false });
+    await manav.call("PUT", "/api/me/consents", { personalisation: true });
+    assert.equal((await manav.call("GET", "/api/context")).body.attributes.consent_personalisation, true);
+    assert.equal((await manav.call("PUT", "/api/me/consents", {})).status, 400, "an empty change is refused");
+    const audit = await sql.query(`select count(*) n from channel.audit_log where actor = $1 and action = 'consent.change'`, [m.customerId]);
+    assert.equal(Number(audit.rows[0].n), 2);
   });
 
   test("nightly batch fills insights, and the context token picks them up", async () => {
