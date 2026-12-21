@@ -1,4 +1,4 @@
-import { defineArrayMember, defineField, defineType, type SlugIsUniqueValidator } from "sanity";
+ import { defineArrayMember, defineField, defineType, type SlugIsUniqueValidator } from "sanity";
 import { PRODUCT_CATEGORIES, SEGMENTS } from "../objects";
 import { sectionTypeNames } from "../sections";
 
@@ -269,7 +269,7 @@ export const PLACEMENTS = [
 /** The customer groups a campaign is meant for (the same persona names the bank's core uses). */
 export const CAMPAIGN_PERSONAS = [
   "student", "young_salaried", "family_home_buyer", "card_heavy", "hni", "senior_citizen",
-  "nri", "small_business", "new_to_bank", "dormant", "churn_risk", "loan_seeker",
+  "nri", "small_business", "new_to_bank", "dormant", "churn_risk", "loan_seeker", "mass_affluent", "rural_core",
 ].map((p) => ({ title: p.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), value: p }));
 
 /**
@@ -305,6 +305,93 @@ const CAMPAIGN_CITIES = [
  * home banner, two offers and a pop-up). It records the owner, kind, dates, intended placements and
  * audience; the items themselves stay their own documents.
  */
+/**
+ * A customer persona as the bank names it: who they are, what they want, and the signals that usually point to
+ * them. Content only: who really belongs to a persona is decided by the bank's own data (core banking, CRM) or by
+ * the personalisation layer (Preta). Campaigns point at personas with `targetPersonas`.
+ * `key` is the persona's stable name, the same one the bank's core and the older `personas` list use.
+ */
+export const PERSONA_GROUPS = [
+  { title: "Life stage", value: "life_stage" },
+  { title: "Wealth / income", value: "wealth" },
+  { title: "Product interest", value: "product_interest" },
+  { title: "Relationship (lifecycle)", value: "relationship" },
+  { title: "Segment (who they are)", value: "segment" },
+];
+
+export const persona = defineType({
+  name: "persona",
+  title: "Persona",
+  type: "document",
+  groups: [
+    { name: "who", title: "Who", default: true },
+    { name: "signals", title: "Signals" },
+  ],
+  fields: [
+    defineField({ name: "name", type: "string", group: "who", validation: (r) => r.required().max(60) }),
+    defineField({
+      name: "key",
+      type: "slug",
+      group: "who",
+      description: "Stable name used by the bank's systems and by campaigns, e.g. card_heavy. Do not change once used.",
+      options: {
+        source: "name",
+        maxLength: 40,
+        slugify: (input: string) => input.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40),
+      },
+      validation: (r) =>
+        r.required().custom((v?: { current?: string }) =>
+          !v?.current || /^[a-z][a-z0-9_]{1,39}$/.test(v.current) ? true : "Lower case letters, numbers and _ only, starting with a letter."),
+    }),
+    defineField({
+      name: "group",
+      title: "Kind of persona",
+      type: "string",
+      group: "who",
+      options: { list: PERSONA_GROUPS, layout: "radio" },
+      validation: (r) => r.required(),
+    }),
+    defineField({ name: "description", title: "Who they are", type: "text", rows: 3, group: "who", validation: (r) => r.required().max(400) }),
+    defineField({
+      name: "needs",
+      title: "What they want from the bank",
+      type: "array",
+      group: "who",
+      of: [{ type: "string" }],
+      description: "A few short lines, e.g. 'Rewards on travel'.",
+    }),
+    defineField({
+      name: "products",
+      title: "Products that fit",
+      type: "array",
+      group: "who",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "product" }] })],
+    }),
+    defineField({
+      name: "signals",
+      title: "How to recognise them on the site",
+      type: "array",
+      group: "signals",
+      of: [{ type: "string" }],
+      description:
+        "Hints for the personalisation team, in words, e.g. 'Viewed card pages 3+ times in 30 days'. The real rule is built and approved in the personalisation layer.",
+    }),
+    defineField({
+      name: "sensitive",
+      title: "Uses regulated or sensitive data",
+      type: "boolean",
+      group: "signals",
+      initialValue: false,
+      description: "Tick when telling this persona apart needs age, gender, health or similar data. Such a persona needs compliance sign-off and the customer's consent.",
+    }),
+    defineField({ name: "owner", title: "Owner team", type: "string", group: "who", options: { list: DEPARTMENTS } }),
+  ],
+  preview: {
+    select: { title: "name", key: "key.current", group: "group" },
+    prepare: ({ title, key, group }) => ({ title, subtitle: [key, group?.replace(/_/g, " ")].filter(Boolean).join(" · ") }),
+  },
+});
+
 export const campaign = defineType({
   name: "campaign",
   title: "Campaign",
@@ -385,8 +472,16 @@ export const campaign = defineType({
       description: "Leave empty for every segment.",
     }),
     defineField({
+      name: "targetPersonas",
+      title: "Meant for these personas",
+      type: "array",
+      group: "audience",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "persona" }] })],
+      description: "Pick from Personas. Leave empty for everyone. The site or personalisation layer makes the final choice.",
+    }),
+    defineField({
       name: "personas",
-      title: "Meant for these customers",
+      title: "Meant for these customers (names, older list)",
       type: "array",
       group: "audience",
       of: [{ type: "string" }],
@@ -586,6 +681,6 @@ export const siteSettings = defineType({
 export const singletonTypes = ["siteSettings", "navigation", "footer"];
 
 export const documentTypes = [
-  page, product, rateTable, offer, campaign, faq, branch, article, notice, popup, person,
+  page, product, rateTable, offer, persona, campaign, faq, branch, article, notice, popup, person,
   navigation, footer, siteSettings,
 ];

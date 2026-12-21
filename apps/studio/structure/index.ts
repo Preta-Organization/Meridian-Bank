@@ -59,6 +59,7 @@ export const structure: StructureResolver = (S) =>
               S.documentTypeListItem("campaign").title("All campaigns"),
             ]),
         ),
+      S.documentTypeListItem("persona").title("Personas"),
       S.documentTypeListItem("offer").title("Offers"),
       S.divider(),
       S.documentTypeListItem("notice").title("Notices"),
