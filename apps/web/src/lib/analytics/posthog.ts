@@ -4,7 +4,7 @@ import posthog from "posthog-js";
  * PostHog product analytics for the demo site.
  *
  * Privacy rules (docs/ATTRIBUTE_CONTRACT.md):
- * - Session Replay stays off.
+ * - Session Replay stays off. GeoIP location stays off.
  * - Visitors stay anonymous. Only a logged-in customer who granted the personalisation consent is
  *   identified, and only by `uid` (a keyed hash, never the customer ID) plus bands and flags.
  * - Never send a name, email, mobile, account, card or any other identifier.
@@ -23,6 +23,13 @@ export function startPostHog(): void {
       defaults: "2026-08-30",
       person_profiles: "identified_only",
       disable_session_recording: true,
+      // No IP-based location (PostHog would add postal code and latitude/longitude): the contract allows no
+      // pincode. $geoip_disable on an event skips PostHog's GeoIP enrichment. before_send puts it on every
+      // event, including the ones sent while init runs, and keeps working after reset().
+      before_send: (event) => {
+        if (event) event.properties = { ...event.properties, $geoip_disable: true };
+        return event;
+      },
     });
     started = true;
   } catch {
