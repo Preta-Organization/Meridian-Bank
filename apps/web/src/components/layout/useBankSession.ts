@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { identifyCustomer, resetCustomer } from "@/lib/analytics/posthog";
 
 export type BankSession = { firstName: string } | null;
 
@@ -29,6 +30,8 @@ export function useBankSession() {
         }
         const me = res.ok ? ((await res.json()) as { firstName?: string }) : null;
         if (live) setSession(me?.firstName ? { firstName: me.firstName } : null);
+        // PostHog: only uid + bands, and only with the personalisation consent (never the name).
+        if (me?.firstName) identifyCustomer();
       } catch {
         if (live) setSession(null);
       }
@@ -40,6 +43,7 @@ export function useBankSession() {
 
   const logout = useCallback(async () => {
     await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+    resetCustomer();
     setSession(null);
   }, []);
 
