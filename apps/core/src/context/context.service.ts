@@ -29,7 +29,12 @@ export class ContextService {
     const { customer_id: _drop, ...attrs } = row;
     // uid only with consent, and only when the key is set.
     const secret = this.config.contextUidSecret;
-    return { consent_personalisation: true, ...(secret ? { uid: contextUid(secret, customerId) } : {}), ...attrs };
+    const uid = secret ? contextUid(secret, customerId) : undefined;
+    // Demo only (PRETA_TEST_CLAIMS): a named test customer's connected-tool segment claims. Added after the
+    // contract attributes and never over them; only with consent and a uid.
+    const test = uid ? this.config.testClaims.get(uid) : undefined;
+    const extra = test ? Object.fromEntries(Object.entries(test).filter(([k]) => !(k in attrs))) : {};
+    return { consent_personalisation: true, ...(uid ? { uid } : {}), ...attrs, ...extra };
   }
 
   async token(customerId: string) {

@@ -147,3 +147,17 @@ The token never carries his name, CIF, PAN, gender, marital status, KYC risk or 
 The view `channel.personalisation_profile` (migration `0002_customer_record.sql`) is the contract
 in code. Adding or removing an attribute is a new migration and an update to this file, reviewed
 together.
+
+## Test claims for connected tools (PRETA_TEST_CLAIMS, demo only)
+
+To test Preta's CRM, CDP and analytics personas end to end, core can add a connected tool's segment claims for
+named test customers. Set `PRETA_TEST_CLAIMS` on `meridian-core` to JSON keyed by the customer's `uid`:
+
+```json
+{ "<32-hex uid>": { "zoho_lead_status": "Attempted to Contact", "posthog_cohort_859947": true } }
+```
+
+- Only for that uid, only with personalisation consent, and never over a contract attribute.
+- Names must be a tool segment claim as Preta builds it: `hubspot_*`, `zoho_*`, `sf_*`, `salesforce_*`,
+  `posthog_cohort_*`, `ga4_audience_*`. Values: `true`, `false` or short text. Anything else stops core at start-up.
+- In a real bank these come from the CRM or CDP, not from a setting. Empty or unset: nothing is added.

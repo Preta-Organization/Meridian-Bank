@@ -31,7 +31,41 @@ const schema = z.object({
   SANITY_PROJECT_ID: z.string().default("wbg4p1cq"),
   SANITY_DATASET: z.string().default("production"),
   SANITY_API_HOST: z.url().optional(),
+  // Demo only: connected-tool segment claims for named test customers, so Preta's CRM/CDP/analytics personas can be
+  // tested end to end. JSON keyed by uid: {"<uid>": {"zoho_lead_status": "Contacted", "posthog_cohort_859947": true}}.
+  // Empty: nothing is added. See PRETA_TEST_CLAIMS in docs/ATTRIBUTE_CONTRACT.md.
+  PRETA_TEST_CLAIMS: z.string().optional(),
 });
+
+/** A tool's segment claim name as Preta's connectors build it; nothing else may be added by PRETA_TEST_CLAIMS. */
+export const TEST_CLAIM_NAME_RE = /^(hubspot|zoho|sf|salesforce|posthog_cohort|ga4_audience)_[a-z0-9_]{1,90}$/;
+const TEST_CLAIM_VALUE_RE = /^[A-Za-z0-9 _.:;()&/,-]{1,100}$/;
+const UID_RE = /^[0-9a-f]{32}$/;
+
+/**
+ * PRETA_TEST_CLAIMS → uid → claims. Throws on a broken value, so a typo is seen at start-up, not as a silent miss.
+ * Names must be tool segment claims (TEST_CLAIM_NAME_RE); values short text or true/false: never an identifier.
+ */
+export function readTestClaims(raw: string | undefined): Map<string, Record<string, string | boolean>> {
+  const out = new Map<string, Record<string, string | boolean>>();
+  const v = (raw ?? "").trim().replace(/^'|'$/g, "");
+  if (!v) return out;
+  let parsed: unknown;
+  try { parsed = JSON.parse(v); } catch { throw new Error("PRETA_TEST_CLAIMS is not valid JSON."); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("PRETA_TEST_CLAIMS must be a JSON object keyed by uid.");
+  for (const [uid, claims] of Object.entries(parsed as Record<string, unknown>)) {
+    if (!UID_RE.test(uid)) throw new Error("PRETA_TEST_CLAIMS: each key must be a 32-character uid.");
+    if (!claims || typeof claims !== "object" || Array.isArray(claims)) throw new Error("PRETA_TEST_CLAIMS: each uid needs an object of claims.");
+    const clean: Record<string, string | boolean> = {};
+    for (const [name, value] of Object.entries(claims as Record<string, unknown>)) {
+      if (!TEST_CLAIM_NAME_RE.test(name)) throw new Error(`PRETA_TEST_CLAIMS: "${name}" is not a tool segment claim name.`);
+      if (typeof value === "boolean" || (typeof value === "string" && TEST_CLAIM_VALUE_RE.test(value))) clean[name] = value;
+      else throw new Error(`PRETA_TEST_CLAIMS: the value of "${name}" must be true, false or short text.`);
+    }
+    out.set(uid, clean);
+  }
+  return out;
+}
 
 export class Config {
   readonly databaseUrl: string;
@@ -49,6 +83,8 @@ export class Config {
   readonly poolMax: number;
   /** GROQ query endpoint for the offer catalogue. */
   readonly sanityQueryUrl: string;
+  /** PRETA_TEST_CLAIMS, parsed: uid → tool segment claims (demo testing only). Empty map when unset. */
+  readonly testClaims: Map<string, Record<string, string | boolean>>;
 
   constructor(env: Record<string, string | undefined>) {
     const parsed = schema.safeParse(env);
@@ -69,6 +105,7 @@ export class Config {
     this.poolMax = e.PG_POOL_MAX;
     const host = e.SANITY_API_HOST ?? `https://${e.SANITY_PROJECT_ID}.apicdn.sanity.io`;
     this.sanityQueryUrl = `${host}/v2026-12-01/data/query/${e.SANITY_DATASET}`;
+    this.testClaims = readTestClaims(e.PRETA_TEST_CLAIMS);
   }
 }
 
