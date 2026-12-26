@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { PlacementPick } from "@/components/preta/PlacementPick";
+import { GoogleTag } from "@/components/analytics/GoogleTag";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
@@ -34,7 +35,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PlacementPick />
         {/* Preta SmartCode End */}
       </head>
-      <body className="min-h-screen flex flex-col font-sans">{children}</body>
+      <body className="min-h-screen flex flex-col font-sans">
+        {children}
+        {/* Google Tag Manager (GA4 inside); off without NEXT_PUBLIC_GTM_ID. After the page is interactive. */}
+        <GoogleTag />
+      </body>
     </html>
   );
 }
