@@ -14,6 +14,8 @@ import { getPlacementCandidates } from "@/sanity/lib/placements";
 
 /** The Preta placement of the home page's hero: CMS campaigns that name it can fill it (PlacementSlot). */
 const HOME_HERO = "home_hero";
+/** The same for "What would you like to do today?": a campaign's Quick action set can replace the links. */
+const QUICK_ACTIONS = "quick_actions";
 
 /** Built-in home page, shown until the "home" page exists in Sanity. */
 function BuiltInHome() {
@@ -36,7 +38,17 @@ function BuiltInHome() {
 export default async function HomePage() {
   const page = await getPage("home");
   if (!page?.sections?.length) return <BuiltInHome />;
-  // This page itself is the site's own hero, not a candidate.
-  const candidates = await getPlacementCandidates(HOME_HERO, page._id ? [`${ownScope}|${page._id}`] : []);
-  return <SectionRenderer sections={page.sections} heroPlacement={{ name: HOME_HERO, candidates }} />;
+  // This page itself is the site's own content, not a candidate.
+  const own = page._id ? [`${ownScope}|${page._id}`] : [];
+  const [heroes, quickLinkSets] = await Promise.all([
+    getPlacementCandidates(HOME_HERO, "hero", own),
+    getPlacementCandidates(QUICK_ACTIONS, "quickLinks", own),
+  ]);
+  return (
+    <SectionRenderer
+      sections={page.sections}
+      heroPlacement={{ name: HOME_HERO, candidates: heroes }}
+      quickLinksPlacement={{ name: QUICK_ACTIONS, candidates: quickLinkSets }}
+    />
+  );
 }

@@ -39,6 +39,21 @@ export const heroCarousel = defineType({
   preview: { prepare: () => ({ title: "Hero carousel" }) },
 });
 
+/** One quick action: also used by the Quick action set document. */
+export const quickLink = defineArrayMember({
+  type: "object",
+  name: "quickLink",
+  fields: [
+    defineField({ name: "label", type: "string", validation: (r) => r.required() }),
+    defineField({ name: "href", type: "string", validation: (r) => r.required() }),
+    defineField({
+      name: "icon",
+      type: "string",
+      options: { list: ["account", "card", "home", "loan", "deposit", "bill", "car", "education", "invest", "insurance", "forex", "branch"] },
+    }),
+  ],
+});
+
 export const quickLinks = defineType({
   name: "quickLinks",
   title: "Quick actions",
@@ -47,21 +62,7 @@ export const quickLinks = defineType({
     defineField({
       name: "items",
       type: "array",
-      of: [
-        defineArrayMember({
-          type: "object",
-          name: "quickLink",
-          fields: [
-            defineField({ name: "label", type: "string", validation: (r) => r.required() }),
-            defineField({ name: "href", type: "string", validation: (r) => r.required() }),
-            defineField({
-              name: "icon",
-              type: "string",
-              options: { list: ["account", "card", "home", "loan", "deposit", "bill", "car", "education", "invest", "insurance", "forex", "branch"] },
-            }),
-          ],
-        }),
-      ],
+      of: [quickLink],
     }),
     anchor,
   ],

@@ -56,7 +56,9 @@ export const heroSlides: HeroSlide[] = [
 export type QuickIcon =
   | "account" | "card" | "home" | "loan" | "deposit" | "bill" | "car" | "education" | "invest" | "insurance" | "forex" | "branch";
 
-export const quickLinks: { label: string; href: string; icon: QuickIcon }[] = [
+export type QuickLink = { label: string; href: string; icon: QuickIcon };
+
+export const quickLinks: QuickLink[] = [
   { label: "Savings Account", href: "/apply/savings-account", icon: "account" },
   { label: "Credit Card", href: "/apply/credit-card", icon: "card" },
   { label: "Home Loan", href: "/apply/home-loan", icon: "home" },

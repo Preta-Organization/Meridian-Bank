@@ -64,6 +64,7 @@ export const structure: StructureResolver = (S) =>
       S.divider(),
       S.documentTypeListItem("notice").title("Notices"),
       S.documentTypeListItem("popup").title("Pop-ups"),
+      S.documentTypeListItem("quickActionSet").title("Quick action sets"),
       S.documentTypeListItem("faq").title("FAQs"),
       S.documentTypeListItem("branch").title("Branches & ATMs"),
       S.divider(),

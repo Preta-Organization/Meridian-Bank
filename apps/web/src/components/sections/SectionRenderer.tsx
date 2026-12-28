@@ -1,4 +1,4 @@
-import { OFFER_TONE, type Offer, type QuickIcon } from "@meridian/content";
+import { OFFER_TONE, type Offer } from "@meridian/content";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { ProductTabs } from "@/components/home/ProductTabs";
 import { QuickActions } from "@/components/home/QuickActions";
@@ -8,6 +8,7 @@ import {
 import { FaqList } from "@/components/product/ProductParts";
 import { getArticles } from "@/lib/content";
 import { hasLink, toHeroSlides } from "@/lib/hero";
+import { toQuickLinks } from "@/lib/quickLinks";
 import { PlacementSlot } from "@/components/preta/PlacementSlot";
 import type { PlacementCandidate } from "@/sanity/lib/placements";
 import { FeatureGrid, InfoCards, PageHero, RichText, Steps } from "./ContentSections";
@@ -28,15 +29,19 @@ export function SectionRenderer({
   sections,
   breadcrumbs,
   heroPlacement,
+  quickLinksPlacement,
 }: {
   sections: any[];
   /** Shown in a pageHero section, built by the route from the page's place in the site. */
   breadcrumbs?: { label: string; href?: string }[];
   /** Preta placement of the page's first hero, with the other projects' candidates (see PlacementSlot). */
   heroPlacement?: { name: string; candidates: PlacementCandidate[] };
+  /** The same for the page's first quick actions section. */
+  quickLinksPlacement?: { name: string; candidates: PlacementCandidate[] };
 }) {
   const out: React.ReactNode[] = [];
   let placed = false;
+  let linksPlaced = false;
 
   for (let i = 0; i < sections.length; i++) {
     const s = sections[i];
@@ -50,13 +55,19 @@ export function SectionRenderer({
         // Preta placement: the first hero of a page that names one (the home page: home_hero).
         if (heroPlacement && !placed) {
           placed = true;
-          out.push(<PlacementSlot key={k} name={heroPlacement.name} candidates={heroPlacement.candidates}>{hero}</PlacementSlot>);
+          out.push(<PlacementSlot key={k} name={heroPlacement.name} candidates={heroPlacement.candidates.map((c) => ({ key: c.key, content: <HeroCarousel slides={c.slides} eager={false} /> }))}>{hero}</PlacementSlot>);
         } else out.push(hero);
         break;
       }
       case "quickLinks": {
-        const items = (s.items ?? []).filter((x: any) => x?.label && x?.href).map((x: any) => ({ ...x, icon: (x.icon ?? "account") as QuickIcon }));
-        if (items.length) out.push(<QuickActions key={k} items={items} />);
+        const items = toQuickLinks(s.items);
+        if (!items.length) break;
+        const links = <QuickActions key={k} items={items} />;
+        // Preta placement: the first quick actions of a page that names one (the home page: quick_actions).
+        if (quickLinksPlacement && !linksPlaced) {
+          linksPlaced = true;
+          out.push(<PlacementSlot key={k} name={quickLinksPlacement.name} candidates={quickLinksPlacement.candidates.map((c) => ({ key: c.key, content: <QuickActions items={c.links} /> }))}>{links}</PlacementSlot>);
+        } else out.push(links);
         break;
       }
       case "noticeStrip": {

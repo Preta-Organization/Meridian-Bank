@@ -1,6 +1,6 @@
  import { defineArrayMember, defineField, defineType, type SlugIsUniqueValidator } from "sanity";
 import { PRODUCT_CATEGORIES, SEGMENTS } from "../objects";
-import { sectionTypeNames } from "../sections";
+import { quickLink, sectionTypeNames } from "../sections";
 
 const slugField = (source = "title") =>
   defineField({ name: "slug", type: "slug", options: { source, maxLength: 96 }, validation: (r) => r.required() });
@@ -256,6 +256,7 @@ export const DEPARTMENTS = [
 /** Where a campaign may appear. The site (and any personalisation layer) decides the final placement. */
 export const PLACEMENTS = [
   { title: "Home page hero", value: "home_hero" },
+  { title: "Home page quick actions", value: "quick_actions" },
   { title: "Product page banner", value: "product_banner" },
   { title: "Offers page", value: "offers_page" },
   { title: "Mega menu promo card", value: "menu_promo" },
@@ -542,8 +543,8 @@ export const campaign = defineType({
       title: "Content in this campaign",
       type: "array",
       group: "content",
-      of: [defineArrayMember({ type: "reference", to: [{ type: "offer" }, { type: "popup" }, { type: "notice" }, { type: "page" }, { type: "product" }] })],
-      description: "The offers, pop-ups, notices and pages this campaign runs.",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "offer" }, { type: "popup" }, { type: "notice" }, { type: "page" }, { type: "product" }, { type: "quickActionSet" }] })],
+      description: "The offers, pop-ups, notices, pages and quick action sets this campaign runs.",
     }),
     defineField({ name: "notes", type: "text", rows: 3, group: "content", description: "Internal notes for the team. Not shown on the site." }),
   ],
@@ -556,6 +557,26 @@ export const campaign = defineType({
     },
   },
   orderings: [{ title: "Start date, newest", name: "startDesc", by: [{ field: "startAt", direction: "desc" }] }],
+});
+
+/**
+ * A short list of links that can replace the home page's "What would you like to do today?" for some visitors,
+ * for example "Car loan visitors": Car Loan, Personal Loan, Pay Bills. Put it in a campaign that may appear in
+ * "Home page quick actions"; the personalisation layer (Preta) decides who sees it. Everyone else keeps the
+ * links of the home page itself.
+ */
+export const quickActionSet = defineType({
+  name: "quickActionSet",
+  title: "Quick action set",
+  type: "document",
+  fields: [
+    defineField({ name: "title", type: "string", description: "Internal name, e.g. Car loan visitors. Not shown on the site.", validation: (r) => r.required().max(80) }),
+    defineField({ name: "links", type: "array", of: [quickLink], validation: (r) => r.required().min(1).max(8) }),
+  ],
+  preview: {
+    select: { title: "title", links: "links" },
+    prepare: ({ title, links }) => ({ title, subtitle: Object.values((links ?? {}) as Record<string, { label?: string }>).map((l) => l?.label).filter(Boolean).join(", ") }),
+  },
 });
 
 export const person = defineType({
@@ -681,6 +702,6 @@ export const siteSettings = defineType({
 export const singletonTypes = ["siteSettings", "navigation", "footer"];
 
 export const documentTypes = [
-  page, product, rateTable, offer, persona, campaign, faq, branch, article, notice, popup, person,
+  page, product, rateTable, offer, persona, campaign, faq, branch, article, notice, popup, quickActionSet, person,
   navigation, footer, siteSettings,
 ];
