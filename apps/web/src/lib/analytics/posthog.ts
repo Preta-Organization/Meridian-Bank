@@ -23,6 +23,9 @@ export function startPostHog(): void {
       defaults: "2026-08-30",
       person_profiles: "identified_only",
       disable_session_recording: true,
+      // PostHog web experiments (no-code changes made with the PostHog toolbar). posthog-js turns them off
+      // by default (disable_web_experiments: true); on so Preta's clash test (Site map) can be seen on the page.
+      disable_web_experiments: false,
       // No IP-based location (PostHog would add postal code and latitude/longitude): the contract allows no
       // pincode. $geoip_disable on an event skips PostHog's GeoIP enrichment. before_send puts it on every
       // event, including the ones sent while init runs, and keeps working after reset().
