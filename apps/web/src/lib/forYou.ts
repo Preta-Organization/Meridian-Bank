@@ -1,5 +1,6 @@
 import { createClient } from "next-sanity";
 import { cacheLife, cacheTag } from "next/cache";
+import { ARTICLE_PHOTO, HERO_PHOTO, OFFER_PHOTO, PRODUCT_PHOTO, photo, type Photo } from "@/lib/images";
 import { apiVersion, extraScopes, ownScope } from "@/sanity/env";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- API replies are mapped field by field below */
@@ -24,6 +25,24 @@ export type ForYouCard = {
 
 const TIMEOUT_MS = 5000;
 
+/** Built-in photos for items that have none in their own tool, by card id. A photo set in the tool wins. */
+const CARD_PHOTO: Record<string, Photo | Photo[]> = {
+  "sanity:offer-home-loan-festive": HERO_PHOTO.home,
+  "sanity:t1-offer-voyager-lounge": [OFFER_PHOTO.Travel].flat()[1],
+  "wordpress:9": [OFFER_PHOTO.Travel].flat()[0],
+  "wordpress:10": PRODUCT_PHOTO.account,
+  "wordpress:14": ARTICLE_PHOTO.Security,
+};
+
+/** Hosts a WordPress.com photo can come from; next.config.ts allows the same ones. */
+const WORDPRESS_PHOTO_HOSTS = ["pretawptest.wordpress.com", "pretawptest.files.wordpress.com", "i0.wp.com"];
+
+function wordpressPhoto(url: unknown): string | undefined {
+  if (typeof url !== "string" || !URL.canParse(url)) return undefined;
+  const u = new URL(url);
+  return u.protocol === "https:" && WORDPRESS_PHOTO_HOSTS.includes(u.hostname) ? url : undefined;
+}
+
 async function json(url: string, headers?: Record<string, string>): Promise<any> {
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`${new URL(url).host} answered ${res.status}`);
@@ -47,21 +66,21 @@ async function sanityOffers(scope: string, source: string, ids: string[]): Promi
   const [projectId, dataset] = scope.split("/");
   const client = createClient({ projectId, dataset, apiVersion, useCdn: false, perspective: "published" });
   const docs = await client.fetch<any[]>(
-    `*[_type == "offer" && _id in $ids]{ _id, title, description, "cta": cta{ label, href } }`,
+    `*[_type == "offer" && _id in $ids]{ _id, title, description, "cta": cta{ label, href }, "image": image.asset->url }`,
     { ids },
   );
   return (docs ?? [])
     .filter((d) => d?.title && d?.cta?.href)
-    .map((d) => ({ id: `sanity:${d._id}`, source, title: d.title, text: d.description ?? "", href: d.cta.href, label: d.cta.label ?? "Know more" }));
+    .map((d) => ({ id: `sanity:${d._id}`, source, title: d.title, text: d.description ?? "", href: d.cta.href, label: d.cta.label ?? "Know more", image: d.image ?? undefined }));
 }
 
 /** Published posts of a WordPress.com site: public, no login. */
 async function wordpressPosts(site: string, ids: string[]): Promise<ForYouCard[]> {
   const posts = await json(
-    `https://public-api.wordpress.com/wp/v2/sites/${encodeURIComponent(site)}/posts?include=${ids.join(",")}&per_page=${ids.length}&_fields=id,title,excerpt,link`,
+    `https://public-api.wordpress.com/wp/v2/sites/${encodeURIComponent(site)}/posts?include=${ids.join(",")}&per_page=${ids.length}&_fields=id,title,excerpt,link,jetpack_featured_media_url`,
   );
   return (Array.isArray(posts) ? posts : [])
-    .map((p: any) => ({ id: `wordpress:${p.id}`, source: "WordPress", title: plainText(p.title?.rendered), text: plainText(p.excerpt?.rendered), href: String(p.link ?? ""), label: "Read more" }))
+    .map((p: any) => ({ id: `wordpress:${p.id}`, source: "WordPress", title: plainText(p.title?.rendered), text: plainText(p.excerpt?.rendered), href: String(p.link ?? ""), label: "Read more", image: wordpressPhoto(p.jetpack_featured_media_url) }))
     .filter((c) => c.title && c.href.startsWith("https://"));
 }
 
@@ -100,5 +119,5 @@ export async function getForYouCards(): Promise<ForYouCard[]> {
       contentfulProducts("pchs45twfx17", "master", ["3fDQVDPenkIxQ2hWnHauVM"]),
     ].map((p) => Promise.resolve(p).catch((e) => { console.error("[for-you]", String(e?.message ?? e)); return [] as ForYouCard[]; })),
   );
-  return lists.flat();
+  return lists.flat().map((c) => ({ ...c, image: photo(c.image, undefined, CARD_PHOTO, c.id)?.src }));
 }

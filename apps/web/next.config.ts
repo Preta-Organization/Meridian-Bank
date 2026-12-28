@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "cdn.sanity.io" },
       { protocol: "https", hostname: "images.ctfassets.net" },
+      // Photos of the WordPress posts on /for-you (lib/forYou.ts).
+      { protocol: "https", hostname: "pretawptest.wordpress.com" },
+      { protocol: "https", hostname: "pretawptest.files.wordpress.com" },
+      { protocol: "https", hostname: "i0.wp.com" },
     ],
   },
   async redirects() {
