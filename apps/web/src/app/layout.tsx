@@ -4,6 +4,7 @@ import "./globals.css";
 import { PlacementPick } from "@/components/preta/PlacementPick";
 import { GoogleTag } from "@/components/analytics/GoogleTag";
 import { ConvertTag } from "@/components/analytics/ConvertTag";
+import { WingifyTag } from "@/components/analytics/WingifyTag";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
@@ -38,6 +39,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Convert Experiences (A/B tests), after Preta so its experiences can ask window.preta.allows(); off
             without NEXT_PUBLIC_CONVERT_PROJECT. */}
         <ConvertTag />
+        {/* Wingify (VWO) SmartCode, after Preta for the same reason; off without NEXT_PUBLIC_WINGIFY_ACCOUNT. */}
+        <WingifyTag />
       </head>
       <body className="min-h-screen flex flex-col font-sans">
         {children}

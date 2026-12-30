@@ -20,7 +20,8 @@
     "next-sanity": "^13.5.2",
     "posthog-js": "^1.467.13",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "wingify-smartcode-nextjs": "1.5.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
